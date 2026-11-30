@@ -30,12 +30,17 @@ VERSIONS={
 
 
 def validate_keys(data,name,gw):
-    if len(data)!=10 or not set(KEYS+["Gameweek"]).issubset(data):
+    if len(data)!=10 or not set(KEYS).issubset(data):
         raise ValueError(f"{name} GW{gw}: expected exactly 10 fixtures with keys")
     if data.duplicated(KEYS).any() or data[KEYS].isna().any().any():
         raise ValueError(f"{name} GW{gw}: duplicate or missing identity")
-    if not data.Gameweek.eq(gw).all():
-        raise ValueError(f"{name} GW{gw}: incorrect gameweek")
+    # GW8-10 immutable adaptive snapshots predate the Gameweek metadata column.
+    # Their fixtures and original pre-match timestamps are checked separately.
+    if "Gameweek" in data:
+        if not data.Gameweek.eq(gw).all():
+            raise ValueError(f"{name} GW{gw}: incorrect gameweek")
+    elif name!="Adaptive":
+        raise ValueError(f"{name} GW{gw}: mandatory Gameweek metadata missing")
 
 
 def valid_probabilities(p,name,gw,atol=1e-6):

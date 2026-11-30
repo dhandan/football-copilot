@@ -31,8 +31,18 @@ class ProductConversationTests(unittest.TestCase):
             self.assertIn(str(int(rows[team]["Points"])), lead)
             self.assertIn(str(int(rows[team]["GoalsFor"])), lead)
             self.assertIn(str(int(rows[team]["GoalsAgainst"])), lead)
-        self.assertIn("scored more goals", lead)
-        self.assertIn("conceded fewer", lead)
+        # A new completed gameweek can change the winner or create a tie.
+        # Assert the verdict agrees with the actual deterministic evidence.
+        attack = [int(rows[t]["GoalsFor"]) for t in ("Arsenal","Liverpool")]
+        if attack[0]==attack[1]:
+            self.assertIn("both scored", lead)
+        else:
+            self.assertIn("scored more goals", lead)
+        defence = [int(rows[t]["GoalsAgainst"]) for t in ("Arsenal","Liverpool")]
+        if defence[0]==defence[1]:
+            self.assertIn("conceded", lead)
+        else:
+            self.assertIn("conceded fewer", lead)
         self.assertEqual(out["planner_requests"], 0)
 
     def test_specialised_defence_question_keeps_defensive_lead(self):
@@ -50,8 +60,14 @@ class ProductConversationTests(unittest.TestCase):
             "Compare Arsenal and Liverpool's goals scored over their last 10 matches.",
             thread_id="attack-focus")
         self.assertTrue(out["complete"], out["trace"])
-        self.assertIn("scored more goals", out["answer"].split(
-            "### Verified football evidence")[0])
+        rows = {e["arguments"]["team"]: e["result"]["data"][0]
+                for e in out["evidence"] if e["tool"]=="form_summary"}
+        lead = out["answer"].split("### Verified football evidence")[0]
+        goals = [int(rows[t]["GoalsFor"]) for t in ("Arsenal","Liverpool")]
+        if goals[0]==goals[1]:
+            self.assertIn(f"scored {goals[0]} goals each", lead)
+        else:
+            self.assertIn("scored more goals", lead)
         self.assertNotIn("This compares observed results", out["answer"])
 
     def test_followup_keeps_teams_and_changes_focus(self):

@@ -1,8 +1,17 @@
 # Football Copilot
 
-## Current release: GW12 2026/27 (27 November 2026)
+## Current release: GW12 independently verified and evaluated (30 November 2026)
 
-The [GW12 official pre-match forecasts and release journal](docs/gameweeks/GW12.md) include ten verified before-kickoff fixtures, unchanged Model 2, UK bookmaker market, fixed 40/60 provisional champion and registered adaptive challenger. Freeze completed **10:29 GMT Friday 27 November**, before the earliest fixture at **20:00 GMT**. The user-authorised 24-hour timing exception affects one fixture (9/10 at least 24 hours ahead); all ten captures remain strictly before kickoff. Post-match GW12 evaluation is pending.
+All [ten GW12 final scores](data/live/results/2026_27_gw12_results.csv) were independently cross-checked between Fantasy Premier League and Football-Data.co.uk. [GW12 four-way scoring](data/live/evaluations/2026_27_gw12_four_way_summary.csv) used the **immutable** 27 November 10:29 GMT pre-kickoff forecasts: **Model 2 4/10, market-only 4/10, fixed 40/60 4/10, adaptive 4/10**. The fixed 40/60 had the best GW12 Log Loss (1.14364), while Model 2 had the best multiclass Brier (0.69678).
+
+The [full GW12 retrospective](docs/gameweeks/GW12.md) covers the three missed draws, nine Model 2 modal 1–1 selections (one exact hit), promoted-team cold starts, two model/market disagreements and confidence diagnostics. The previously authorised **T−24 exception** remains explicit: 9/10 forecasts met the 24-hour target; all ten were frozen before kickoff.
+
+The exact [GW6–GW12 cumulative scorecard](data/live/evaluations/2026_27_gw06_gw12_comparable_summary.csv) covers **70 identical prospective matches**: fixed 40/60 **34/70 (48.57%)**, market-only **34/70 (48.57%)**, Model 2 **31/70 (44.29%)**. Market-only leads both Log Loss and Brier over the 70. Adaptive has a distinct GW8–GW12 window of 50 fixtures. The unchanged 40/60 remains the **provisional operational primary**, not statistically confirmed or reweighted. The original 1,100-match historical target is still 54% → at least 56%.
+
+The [season-performance tracker](data/live/evaluations/2026_27_season_performance.csv) now includes GW11 and GW12, and [GW12 lifecycle issue #24](https://github.com/dhandan/football-copilot/issues/24) records audit status. GitHub Projects board fields could not be updated with the current permissions; that limitation remains open.
+
+
+
 
 
 ![Football Copilot](docs/images/football-copilot-social-preview.jpg)

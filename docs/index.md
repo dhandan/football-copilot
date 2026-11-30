@@ -1,10 +1,13 @@
 # Football Copilot
 
-## Latest checkpoint: GW12 frozen pre-kickoff (27 November 2026)
+## Latest checkpoint: GW12 fully evaluated (30 November 2026)
 
-- [GW12 complete pre-match journal](gameweeks/GW12.md): 10/10 official FPL fixtures, Model 2 benchmark, genuine UK bookmaker market, fixed 40/60 provisional champion and unchanged adaptive challenger. Frozen Friday 27 November at **10:29 GMT** ahead of the first 20:00 GMT fixture. **T−24 exception: 9/10 eligible**, requested explicitly; no post-kickoff forecasts or outcome contamination.
-- [Immutable GW12 Model 2](../data/live/predictions/2026_27_gw12_predictions.csv) · [GW12 primary fixed 40/60](../data/live/challenger_predictions/2026_27_gw12_market_shadow_predictions.csv) · [GW12 adaptive challenger](../data/live/challenger_predictions/2026_27_gw12_adaptive_confidence_v1.csv). Market and FPL capture lineage is linked in the journal.
-- **Next:** 10/10 final results and scored four-way comparison after GW12, followed by weekly retrospective. H03 v1 remains rejected; no revision to the historical 594/1,100 → 616/1,100 threshold.
+- [GW12 full post-match retrospective](gameweeks/GW12.md): all 10 final scores independently matched FPL to Football-Data, four immutable approaches scored, and the original 27 November 10:29 GMT pre-kickoff forecasts retained unchanged. **GW12 1X2: all four 4/10 (40%)**. Fixed 40/60 led GW12 Log Loss (1.14364), Model 2 led Brier (0.69678). All missed three draws; one correct Model 2 modal exact score out of ten.
+- [GW12 results](../data/live/results/2026_27_gw12_results.csv) · [40 four-way fixture scores](../data/live/evaluations/2026_27_gw12_four_way_fixture_scores.csv) · [four-way summary](../data/live/evaluations/2026_27_gw12_four_way_summary.csv) · [independent verification run](https://github.com/dhandan/football-copilot/actions/runs/46518372775).
+- **Exact GW6–GW12 same-fixture prospective comparison (70 games):** fixed 40/60 **34/70 (48.57%)**, market-only **34/70 (48.57%)**, Model 2 **31/70 (44.29%)**. Market-only has **better Log Loss and multiclass Brier** than fixed 40/60; the blend's operational status remains **provisional**, not statistically promoted. [Rebuilt exact cumulative scorecard](../data/live/evaluations/2026_27_gw06_gw12_comparable_summary.csv); adaptive comparison is **GW8–GW12 only (50 fixtures)**, where all four got 23/50.
+- [Season performance tracker](../data/live/evaluations/2026_27_season_performance.csv) now covers GW1–GW12, repairing the omitted GW11 and GW12 model rows without inventing missing historical baseline metrics.
+- **Sprint decision:** Keep frozen fixed 40/60 provisional primary, maintain market-only comparator, do not promote adaptive or repeat failed H03 draw adjustments. Historical 1,100-match target still 594 → 616. [GW12 tracker issue #24](https://github.com/dhandan/football-copilot/issues/24). Actual GitHub Projects v2 field movement remains permission-blocked and unverified.
+- **Pre-match exception retained:** GW12 was frozen before kickoff but the first fixture had only 9.51 hours' lead, waived by the user; 9/10 met T−24. This late Friday Odds API snapshot is not assumed identical to historical opening odds.
 
 
 ## Product roadmap rebalanced (23 October 2026)
@@ -20,7 +23,7 @@
 
 **Side-project operating principle:** One AI engineering build task at a time; weekly prediction evaluation alongside it. Prefer short practical increments, no admin-heavy ceremonies, no paid APIs or hosting.
 
-## Latest checkpoint: GW10 evaluated, four-way prospective review (9 November 2026)
+## Earlier checkpoint: GW10 evaluated, four-way prospective review (9 November 2026)
 
 - [GW10 full retrospective](gameweeks/GW10.md): independently cross-verified 10/10 final scores after FPL provider-status failure; original frozen predictions and market snapshots remain unchanged.
 - **GW10 four-way matched 10 fixtures:** Model 2 **6/10** (Log Loss **0.9732**, Brier **0.5702**); market-only **5/10** (**0.9389**, **0.5508**); fixed 40/60 **6/10** (**0.9488**, **0.5566**); adaptive **6/10** (**0.9520**, **0.5591**). Market-only led probability metrics, not 1X2 accuracy. [Four-way scorecard](../data/live/evaluations/2026_27_gw10_four_way_summary.csv) · [fixture scores](../data/live/evaluations/2026_27_gw10_four_way_fixture_scores.csv).

@@ -1,5 +1,17 @@
 # Football Copilot Model Card
 
+
+## Current operational release roles — updated 30 November 2026
+
+The sections below describing Model 2 as *production champion* and the fixed blend as *shadow challenger* are the **original historical governance descriptions**, preserved to avoid rewriting the experiment's origin. For the active Streamlit **GW8–GW12** live 1X2 display, the [verified operational switch in `app/live_predictions.py`](app/live_predictions.py) uses **the unchanged fixed 40% Model 2 / 60% frozen UK market blend as the provisional operational primary**; the original **Model2_v1.0 remains the frozen benchmark** for probability, expected goals and modal scorelines. The adaptive challenger remains separate and unpromoted. Provisional does **not** mean statistically confirmed as the best model.
+
+- [GW12 verified four-way retrospective](docs/gameweeks/GW12.md): all four methods scored **4/10**; fixed blend lowest GW12 Log Loss (1.14364), Model 2 lowest GW12 Brier (0.69678).
+- [Exact GW6–GW12 identical 70-match comparison](data/live/evaluations/2026_27_gw06_gw12_comparable_summary.csv): Model 2 **31/70 (44.29%)**; fixed blend **34/70 (48.57%)**; market-only **34/70 (48.57%)**. Market-only is **better on both Log Loss and Brier** than fixed blend. Thus current evidence does not justify a claim that 40/60 is definitively optimal.
+- Adaptive v1.0 is comparable only from **GW8–GW12 (50 fixtures)**: all four 23/50 on the same window. No adaptive promotion.
+- Historical 1,100-match **54.00% = 594** fixed-blend reference is developmental, with **≥56.00% = 616** target still unachieved. This benchmark is distinct from the 70 new prospective fixtures.
+- All GW12 forecasts captured **before kickoff**, but the user explicitly waived the 24-hour target for the first fixture (9.51 hours early). The UK live odds panel is not automatically comparable to historical opening bookmaker prices. No previous frozen output may be revised after scoring.
+
+
 ## Production Model
 
 **Model:** Model 2

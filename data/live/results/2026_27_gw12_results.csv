@@ -1,0 +1,11 @@
+ResultTimestamp,Season,Gameweek,FixtureId,FixtureDate,HomeTeam,AwayTeam,APIHomeTeam,APIAwayTeam,Status,ActualHomeGoals,ActualAwayGoals,ActualScore,ActualResult,ActualResultCode,APIWinner,LastUpdated
+2026-11-30T21:36:20+00:00,2026/27,12,119,2026-11-27,Nott'm Forest,Chelsea,Nott'm Forest,Chelsea,FINISHED,3,2,3-2,Nott'm Forest,H,HOME_TEAM,2026-11-27T20:00:00Z
+2026-11-30T21:36:20+00:00,2026/27,12,117,2026-11-28,Leeds,Coventry City,Leeds,Coventry City,FINISHED,3,0,3-0,Leeds,H,HOME_TEAM,2026-11-28T15:00:00Z
+2026-11-30T21:36:20+00:00,2026/27,12,118,2026-11-28,Man United,Brentford,Man Utd,Brentford,FINISHED,0,4,0-4,Brentford,A,AWAY_TEAM,2026-11-28T15:00:00Z
+2026-11-30T21:36:20+00:00,2026/27,12,116,2026-11-28,Ipswich,Aston Villa,Ipswich Town,Aston Villa,FINISHED,2,2,2-2,Draw,D,DRAW,2026-11-28T17:30:00Z
+2026-11-30T21:36:20+00:00,2026/27,12,114,2026-11-29,Everton,Liverpool,Everton,Liverpool,FINISHED,1,1,1-1,Draw,D,DRAW,2026-11-29T12:00:00Z
+2026-11-30T21:36:20+00:00,2026/27,12,112,2026-11-29,Brighton,Newcastle,Brighton,Newcastle,FINISHED,0,1,0-1,Newcastle,A,AWAY_TEAM,2026-11-29T14:05:00Z
+2026-11-30T21:36:20+00:00,2026/27,12,113,2026-11-29,Crystal Palace,Hull City,Crystal Palace,Hull City,FINISHED,2,3,2-3,Hull City,A,AWAY_TEAM,2026-11-29T14:05:00Z
+2026-11-30T21:36:20+00:00,2026/27,12,115,2026-11-29,Fulham,Bournemouth,Fulham,Bournemouth,FINISHED,1,2,1-2,Bournemouth,A,AWAY_TEAM,2026-11-29T14:05:00Z
+2026-11-30T21:36:20+00:00,2026/27,12,120,2026-11-29,Sunderland,Tottenham,Sunderland,Spurs,FINISHED,0,2,0-2,Tottenham,A,AWAY_TEAM,2026-11-29T14:05:00Z
+2026-11-30T21:36:20+00:00,2026/27,12,111,2026-11-29,Arsenal,Man City,Arsenal,Man City,FINISHED,2,2,2-2,Draw,D,DRAW,2026-11-29T16:30:00Z

@@ -57,10 +57,11 @@ def get_latest_prediction_file():
 
         return None
 
+    # Git checkouts may give every file the same mtime. The season and
+    # zero-padded gameweek in immutable filenames provide stable chronology.
     prediction_files = sorted(
         prediction_files,
-        key=lambda path:
-            path.stat().st_mtime,
+        key=lambda path: path.name,
         reverse=True,
     )
 

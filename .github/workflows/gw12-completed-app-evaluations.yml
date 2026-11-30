@@ -59,4 +59,5 @@ jobs:
           git add data/live/evaluations/2026_27_gw12_evaluation.csv
           git diff --cached --check
           git commit -m 'Restore completed Streamlit evaluation for GW11 and GW12'
+          git pull --rebase origin release/gw12-verified-postmatch-20261130
           git push origin HEAD:release/gw12-verified-postmatch-20261130

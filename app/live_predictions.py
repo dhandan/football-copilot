@@ -119,6 +119,41 @@ def load_csv(
 
 
 # ==================================================
+# VERIFIED COMPLETED FOUR-WAY SCORECARD (GW9+)
+# ==================================================
+
+def get_completed_four_way_scorecard(season, gameweek):
+    """Read archived scored forecasts only. Never regenerate predictions."""
+    if str(season)!="2026/27" or int(gameweek)<9:
+        return None
+    path=EVALUATION_DIR/f"2026_27_gw{int(gameweek):02d}_four_way_summary.csv"
+    if not path.is_file():
+        return None
+    scores=pd.read_csv(path)
+    expected={"Model2_v1.0","Model2_OpeningMarket_40_60_v1.0",
+              "AdaptiveMarketConfidence_v1.0"}
+    required={"Approach","Matches","Correct","Accuracy","LogLoss","MulticlassBrier"}
+    if (len(scores)!=4 or not required.issubset(scores.columns)
+            or not expected.issubset(set(scores["Approach"]))
+            or not (scores["Matches"]==10).all()
+            or not scores["Approach"].astype(str).str.startswith("Market_only_GW").any()):
+        raise ValueError(f"Incomplete GW{gameweek} four-way scored archive")
+    labels={
+        "Model2_v1.0":"Model 2 (benchmark)",
+        "Model2_OpeningMarket_40_60_v1.0":"Fixed 40/60 (provisional primary)",
+        "AdaptiveMarketConfidence_v1.0":"Adaptive (unpromoted challenger)"
+    }
+    out=pd.DataFrame({
+        "Method":[labels.get(x,"Market-only (comparator)") for x in scores["Approach"]],
+        "Correct":[f"{int(a)}/10" for a in scores["Correct"]],
+        "Accuracy":[f"{float(x):.0%}" for x in scores["Accuracy"]],
+        "Log Loss":[round(float(x),4) for x in scores["LogLoss"]],
+        "Brier":[round(float(x),4) for x in scores["MulticlassBrier"]],
+    })
+    return out
+
+
+# ==================================================
 # VERIFIED PROVISIONAL PRIMARY DISPLAY
 # ==================================================
 
@@ -730,6 +765,25 @@ def render_completed_gameweek(
         f"{prediction_timestamp}"
     )
 
+
+    # Archived four-way scorecard: all methods scored on identical final fixtures.
+    # The detailed KPI cards below remain the frozen MODEL 2 benchmark diagnostics.
+    four_way = get_completed_four_way_scorecard(season, gameweek)
+    if four_way is not None:
+        st.markdown(f"### Frozen four-way comparison | GW{gameweek}")
+        st.caption(
+            "All ten verified final results, with no reforecasting. "
+            "Lower Log Loss and Brier are better. "
+            "Model 2 detailed metrics below are the benchmark, not the provisional primary."
+        )
+        st.dataframe(four_way, use_container_width=True, hide_index=True)
+        if int(gameweek)==12:
+            st.caption(
+                "GW6–GW12 same-fixture cumulative: fixed 40/60 34/70, "
+                "market-only 34/70, Model 2 31/70. "
+                "Market-only leads probability-quality metrics over those 70. "
+                "The adaptive model is comparable only from GW8 (50 matches)."
+            )
 
     # Verified retrospective comparison is available for GW8 only.
     # Do not display these historical figures as results for later gameweeks.

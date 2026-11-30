@@ -1,0 +1,62 @@
+name: GW11 and GW12 completed-app evaluations from archived final results
+
+on:
+  push:
+    branches: [release/gw12-verified-postmatch-20261130]
+    paths: ['.github/workflows/gw12-completed-app-evaluations.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  completed-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release/gw12-verified-postmatch-20261130
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install runtime
+        run: python -m pip install --disable-pip-version-check -r requirements-cloud.txt
+      - name: Verify original pre-match files and complete results; never overwrite existing evaluations
+        run: |
+          for gw in 11 12; do
+            test ! -e data/live/evaluations/2026_27_gw${gw}_evaluation.csv
+            test -f data/live/results/2026_27_gw${gw}_results.csv
+            test -f data/live/predictions/2026_27_gw${gw}_predictions.csv
+            test -f data/live/evaluations/2026_27_gw${gw}_four_way_summary.csv
+          done
+      - name: Evaluate Model 2 official benchmarks for both completed gameweeks
+        run: |
+          python scripts/evaluate_gameweek.py --gameweek 11
+          python scripts/evaluate_gameweek.py --gameweek 12
+      - name: Reconcile legacy app evaluation to independently verified four-way scorecards
+        run: |
+          python - <<'PY'
+          import numpy as np, pandas as pd
+          for gw in (11,12):
+              p=f"data/live/evaluations/2026_27_gw{gw:02d}_"
+              d=pd.read_csv(p+"evaluation.csv")
+              four=pd.read_csv(p+"four_way_summary.csv")
+              model=four.loc[four.Approach.eq("Model2_v1.0")].iloc[0]
+              assert len(d)==10 and len(set(d.FixtureId))==10
+              assert int(d.OutcomeCorrect.sum())==int(model.Correct)
+              assert int(d.ExactScoreCorrect.sum())==int(model.ExactScoreHits)
+              assert np.isclose(d.LogLoss.mean(),model.LogLoss,atol=.001)
+              assert np.isclose(d.Brier.mean(),model.MulticlassBrier,atol=.001)
+              assert d.ActualResult.notna().all() and d.ActualScore.notna().all()
+              print(f"GW{gw} completed app PASS: 10/10, {int(model.Correct)} correct, source-consistent",flush=True)
+          PY
+      - name: Commit only archived GW11 and GW12 app-readable evaluations
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/live/evaluations/2026_27_gw11_evaluation.csv
+          git add data/live/evaluations/2026_27_gw12_evaluation.csv
+          git diff --cached --check
+          git commit -m 'Restore completed Streamlit evaluation for GW11 and GW12'
+          git push origin HEAD:release/gw12-verified-postmatch-20261130

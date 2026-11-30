@@ -11,6 +11,31 @@ The exact [GW6–GW12 cumulative scorecard](data/live/evaluations/2026_27_gw06_g
 The [season-performance tracker](data/live/evaluations/2026_27_season_performance.csv) now includes GW11 and GW12, and [GW12 lifecycle issue #24](https://github.com/dhandan/football-copilot/issues/24) records audit status. GitHub Projects board fields could not be updated with the current permissions; that limitation remains open.
 
 
+
+
+
+![Football Copilot](docs/images/football-copilot-social-preview.jpg)
+
+Football Copilot is a personal AI and analytics experiment I built to deepen my practical understanding of how modern agentic AI applications work end-to-end.
+
+Rather than using an orchestration framework such as LangChain or LangGraph, I built the core components from first principles to understand what is happening underneath the abstraction layer.
+
+The project combines:
+
+- local LLM inference with Qwen and Ollama
+- deterministic tool routing
+- conversational football analytics
+- DuckDB
+- Streamlit
+- predictive modelling
+- walk-forward validation
+- model challenger testing
+- historical bookmaker market benchmarking
+
+I chose Premier League football as the domain because it provides a practical environment for experimenting with both conversational analytics and probabilistic prediction.
+
+The objective was not simply to build a chatbot.  It was to understand where an LLM adds value, where deterministic analytics should remain in control, and how statistical models can be exposed through a conversational interface.
+
 ## What it demonstrates
 
 Football Copilot demonstrates an end-to-end AI and analytics workflow:

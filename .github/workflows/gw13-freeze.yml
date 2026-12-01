@@ -50,7 +50,7 @@ jobs:
           python -m unittest tests.test_gw13_adaptive_freeze -v
           python scripts/validate_project.py
       - name: Perform fixture and Model 2 dry-run without odds/official writes
-        run: python scripts/run_gameweek_once.py --gameweek 12 --dry-run
+        run: python scripts/run_gameweek_once.py --gameweek 13 --dry-run
       - name: Check configured odds provider credential without revealing it
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
@@ -63,9 +63,9 @@ jobs:
       - name: Freeze FPL, Model 2, live UK odds and fixed 40/60 before kickoff
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
-        run: python scripts/run_gameweek_once.py --gameweek 12
+        run: python scripts/run_gameweek_once.py --gameweek 13
       - name: Freeze previously registered adaptive challenger
-        run: python scripts/freeze_gw13_adaptive.py --gameweek 12
+        run: python scripts/freeze_gw13_adaptive.py --gameweek 13
       - name: Generate GW13 journal from actual frozen evidence
         run: python scripts/write_gw13_journal.py
       - name: Validate all four releases, identity, source integrity and timing

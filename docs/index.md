@@ -1,5 +1,13 @@
 # Football Copilot
 
+## Latest checkpoint: GW13 official pre-match freeze (1 December 2026)
+
+- [GW13 frozen four-way pre-match predictions and full 40/60 probabilities](gameweeks/GW13.md): 10/10 fixtures, archived at **09:09 GMT Tuesday 1 December** with **10.85 hours' lead** before the opening Coventry City–Ipswich fixture at 20:00. **9/10** met T−24; user explicitly waived that *timing target only*. All forecast/odds data were captured ahead of kickoff; no results used.
+- [Model 2 benchmark](../data/live/predictions/2026_27_gw13_predictions.csv) · [fixed 40/60 provisional primary](../data/live/challenger_predictions/2026_27_gw13_market_shadow_predictions.csv) · [adaptive unpromoted challenger](../data/live/challenger_predictions/2026_27_gw13_adaptive_confidence_v1.csv) · [original live UK market source](../data/live/market/2026_27_gw13_opening_market_official_20261201_090905.csv). All 10 matching fixtures, **18–19 bookmakers**, authentic timestamps and preregistered vectors validated through [successful GW13 freeze](https://github.com/dhandan/football-copilot/actions/runs/46613510466).
+- **New diagnostics:** 0/10 selected draws despite 8/10 Model 2 modal scorelines being 1–1; two promoted-team cold starts. These are descriptive and require prospective scoring, not a fresh draw multiplier. No model versions or 40/60 weights changed.
+- **Post-match pending:** 10/10 independently verified outcomes, GW13 four-way Log Loss/Brier, draw/goal/cold-start/confidence analysis and an 80-fixture cumulative GW6–GW13 comparison; do not call the week completed before these exist. [GW13 issue #26](https://github.com/dhandan/football-copilot/issues/26). GitHub Projects v2 card field access remains unverified.
+
+
 ## Latest checkpoint: GW12 fully evaluated (30 November 2026)
 
 - [GW12 full post-match retrospective](gameweeks/GW12.md): all 10 final scores independently matched FPL to Football-Data, four immutable approaches scored, and the original 27 November 10:29 GMT pre-kickoff forecasts retained unchanged. **GW12 1X2: all four 4/10 (40%)**. Fixed 40/60 led GW12 Log Loss (1.14364), Model 2 led Brier (0.69678). All missed three draws; one correct Model 2 modal exact score out of ten.

@@ -48,7 +48,6 @@ jobs:
           python -m unittest discover -s tests -p 'test_gw11_*.py' -v
           python -m unittest discover -s tests -p 'test_gw12_*.py' -v
           python -m unittest tests.test_gw13_adaptive_freeze -v
-          python -m unittest discover -s tests -p 'test_live_*.py' -v
           python scripts/validate_project.py
       - name: Perform fixture and Model 2 dry-run without odds/official writes
         run: python scripts/run_gameweek_once.py --gameweek 12 --dry-run

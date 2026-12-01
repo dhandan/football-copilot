@@ -77,13 +77,13 @@ def main():
         ("All 40/60 probability vectors reconciled",True),
         ("24-hour target met across all 10",eligible==10),
     ])
-    text=f"""# Football Copilot 2026/27: Gameweek 12
+    text=f"""# Football Copilot 2026/27: Gameweek 13
 
 **Status: OFFICIAL PRE-MATCH FROZEN — {capture}. Results and post-match scoring PENDING.**
 
 ## Release authority and explicit GW13 exception
 
-[Operating checklist](OPERATING_CHECKLIST.md) applied with user-authorised exception to the **24-hour target only**. Never waive pre-kickoff capture, fixture completeness, genuine official market sourcing or immutable evidence. Actual earliest kickoff: **{earliest.tz_convert("Europe/London").strftime("%A %d %B %Y %H:%M %Z")}**. Earliest lead: **{lead:.2f} hours**. **{eligible}/10** met T−24. The latest live odds are a **Friday capture, not necessarily opening odds**, and may not be comparable to prior T−24 snapshots. No odds were backdated or backfilled.
+[Operating checklist](OPERATING_CHECKLIST.md) applied with user-authorised exception to the **24-hour target only**. Never waive pre-kickoff capture, fixture completeness, genuine official market sourcing or immutable evidence. Actual earliest kickoff: **{earliest.tz_convert("Europe/London").strftime("%A %d %B %Y %H:%M %Z")}**. Earliest lead: **{lead:.2f} hours**. **{eligible}/10** met T−24. The latest live odds are a **Tuesday live capture, not necessarily opening odds**, and may not be comparable to prior T−24 snapshots. No odds were backdated or backfilled.
 
 ## Forecast sources and roles
 

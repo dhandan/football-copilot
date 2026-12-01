@@ -6,19 +6,19 @@ import pandas as pd
 from scripts.freeze_gw13_adaptive import adaptive_probabilities, build
 
 KEYS = [
-    ("2026-11-28", "12:30", "Man City", "Fulham"),
-    ("2026-11-28", "15:00", "Newcastle", "Arsenal"),
-] + [(f"2026-11-{28+i//3:02d}", "15:00", f"Home{i}", f"Away{i}") for i in range(8)]
+    ("2026-12-01", "12:30", "Man City", "Fulham"),
+    ("2026-12-01", "15:00", "Newcastle", "Arsenal"),
+] + [(f"2026-12-{2+i//3:02d}", "15:00", f"Home{i}", f"Away{i}") for i in range(8)]
 
 
 def samples():
     base = pd.DataFrame(KEYS, columns=["FixtureDate","FixtureTime","HomeTeam","AwayTeam"])
-    model = base.assign(Gameweek=12, PredictionStatus="Predicted",
+    model = base.assign(Gameweek=13, PredictionStatus="Predicted",
                         HomeWinProbability=45., DrawProbability=25., AwayWinProbability=30.,
-                        PredictionTimestamp="2026-11-27T08:50:00+00:00")
+                        PredictionTimestamp="2026-12-01T08:50:00+00:00")
     market = base.assign(MarketHomeProbability=.40, MarketDrawProbability=.27,
                          MarketAwayProbability=.33, SnapshotType="OFFICIAL",
-                         SnapshotTimestamp="2026-11-27T08:52:00+00:00")
+                         SnapshotTimestamp="2026-12-01T08:52:00+00:00")
     return model, market
 
 

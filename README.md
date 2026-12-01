@@ -1,5 +1,10 @@
 # Football Copilot
 
+## Current pre-match release: GW13 frozen (1 December 2026)
+
+The [GW13 official pre-match journal](docs/gameweeks/GW13.md) records all ten 2026/27 Matchweek 13 fixtures and four same-fixture H/D/A approaches, captured **1 December at 09:09 GMT before any kickoff**. The first fixture, Coventry City v Ipswich (20:00 GMT), had **10.85 hours** lead; **9/10** fixtures met T−24. This user-authorised exception applies only to the lead-time target, not to forecast integrity. The live UK Odds API capture used **18–19 bookmakers per fixture**; it is not necessarily an opening price. Immutable [Model 2](data/live/predictions/2026_27_gw13_predictions.csv), [fixed 40/60 provisional primary](data/live/challenger_predictions/2026_27_gw13_market_shadow_predictions.csv) and [adaptive shadow](data/live/challenger_predictions/2026_27_gw13_adaptive_confidence_v1.csv) remain unchanged. **Results/scoring are pending**. [Successful official workflow](https://github.com/dhandan/football-copilot/actions/runs/46613510466) · [GW13 lifecycle issue #26](https://github.com/dhandan/football-copilot/issues/26).
+
+
 ## Current release: GW12 independently verified and evaluated (30 November 2026)
 
 All [ten GW12 final scores](data/live/results/2026_27_gw12_results.csv) were independently cross-checked between Fantasy Premier League and Football-Data.co.uk. [GW12 four-way scoring](data/live/evaluations/2026_27_gw12_four_way_summary.csv) used the **immutable** 27 November 10:29 GMT pre-kickoff forecasts: **Model 2 4/10, market-only 4/10, fixed 40/60 4/10, adaptive 4/10**. The fixed 40/60 had the best GW12 Log Loss (1.14364), while Model 2 had the best multiclass Brier (0.69678).

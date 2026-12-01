@@ -6,10 +6,10 @@ from app.live_predictions import get_evaluation_file, get_completed_four_way_sco
 
 
 class CompletedGameweekAppTests(unittest.TestCase):
-    def test_default_latest_gameweek_resolves_gw12_independent_of_filesystem_mtime(self):
+    def test_default_latest_gameweek_resolves_gw13_independent_of_filesystem_mtime(self):
         p=get_latest_prediction_file()
         self.assertIsNotNone(p)
-        self.assertEqual(p.name,"2026_27_gw12_predictions.csv")
+        self.assertEqual(p.name,"2026_27_gw13_predictions.csv")
 
     def test_gw11_gw12_have_complete_displayable_model2_evaluations(self):
         for gw,hits in ((11,5),(12,4)):

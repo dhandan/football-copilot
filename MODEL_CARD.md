@@ -1,5 +1,10 @@
 # Football Copilot Model Card
 
+## GW13 prospective pre-match release — 1 December 2026
+
+All ten GW13 forecasts were frozen at **09:09 GMT before kickoff**; [GW13 evidence](docs/gameweeks/GW13.md). The established Model 2 benchmark, fixed **40% Model 2 / 60% UK live no-vig market provisional primary**, market-only comparator and unpromoted preregistered adaptive v1.0 continue without retuning. Market sample: **18–19 UK bookmakers per fixture**, Tuesday capture, not guaranteed opening odds. Earliest fixture **20:00 GMT on 1 December** (lead **10.85 hours**); user-authorised T−24 exception, other 9/10 met T−24. All ten captures were prior to kickoff, and market/forecast identity and probability integrity gates passed. **Not yet scored**. Historical 594/1,100 (54%) and target 616/1,100 (56%) remain distinct. The older historic descriptions below remain historical; active GW13 Streamlit primary is the fixed blend.
+
+
 
 ## Current operational release roles — updated 30 November 2026
 

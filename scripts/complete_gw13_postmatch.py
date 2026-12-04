@@ -208,6 +208,11 @@ def main():
     for p in (fixture_path,summary_path):
         if p.exists():
             raise FileExistsError(f"Do not overwrite previously archived comparison {p}")
+    # All in-memory source joins and tracker guards validated before publishing.
+    tracker_path=LIVE/'evaluations/2026_27_season_performance.csv'
+    existing=pd.read_csv(tracker_path)
+    if 13 in existing.Gameweek.to_list() or len(existing)!=12:
+        raise ValueError('Existing season tracker is not the frozen GW1-GW12 baseline')
     fixture.to_csv(fixture_path,index=False)
     summary.to_csv(summary_path,index=False)
     tracker=update_tracker(missing)

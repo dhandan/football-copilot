@@ -177,7 +177,7 @@ def build_cumulative():
     orig=summary.loc[summary.Window.eq("GW6-GW13")]
     fm=orig.set_index("Approach")
     if (int(fm.loc["Model 2","Matches"]),int(fm.loc["Fixed 40/60","Matches"]))!=(80,80):
-        raise ValueError("Cumulative 70-match Model2/fixed reconciliation failed")
+        raise ValueError("Cumulative 80-match Model2/fixed reconciliation failed")
     historical=fixture.loc[fixture.Gameweek<=12]
     hist=historical.groupby("Approach").Correct.sum()
     if (int(hist["Model 2"]),int(hist["Fixed 40/60"]))!=(31,34):
@@ -215,7 +215,7 @@ def main():
     print(tracker.tail(3).to_string(index=False),flush=True)
     print("GW6–GW13 EXACT SAME-FIXTURE CUMULATIVE METRICS",flush=True)
     print(summary.to_string(index=False),flush=True)
-    mask=fixture.Gameweek.eq(12) & fixture.Approach.isin(["Model 2","Market-only","Fixed 40/60","Adaptive"])
+    mask=fixture.Gameweek.eq(13) & fixture.Approach.isin(["Model 2","Market-only","Fixed 40/60","Adaptive"])
     print("GW13 FIXTURE LEVEL PAIRED DECISIONS",flush=True)
     print(fixture.loc[mask,["HomeTeam","AwayTeam","Approach","Prediction","ActualResult","Correct"]].to_string(index=False),flush=True)
     print("SUCCESS. Historical original 1100 benchmark untouched; no model promoted.",flush=True)

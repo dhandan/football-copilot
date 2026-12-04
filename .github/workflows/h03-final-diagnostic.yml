@@ -1,0 +1,61 @@
+name: H03 final read-only draw diagnostic (historical vs GW6-13)
+
+on:
+  push:
+    branches: [research/h03-final-draw-diagnostic-gw13]
+    paths:
+      - '.github/workflows/h03-final-diagnostic.yml'
+      - 'scripts/h03_final_diagnostic.py'
+      - 'tests/test_h03_final_diagnostic.py'
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.sha || 'research/h03-final-draw-diagnostic-gw13' }}
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install tested analytics dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements-cloud.txt
+      - name: Run historical and prospective read-only H03 tests
+        run: |
+          python -m pip check
+          python -m unittest discover -s tests -p 'test_h03_*.py' -v
+          python -m unittest discover -s tests -p 'test_gw13_*.py' -v
+      - name: Generate exact saved vector diagnostics and source-led report
+        run: python -m scripts.h03_final_diagnostic
+      - name: Rebuild the diagnostic independently and compare byte-for-byte
+        run: |
+          mkdir -p /tmp/h03-second
+          python -m scripts.h03_final_diagnostic --output-dir /tmp/h03-second
+          cmp reports/h03_final_draw_diagnostic/summary.json /tmp/h03-second/summary.json
+          cmp reports/h03_final_draw_diagnostic/calibration_bands.csv /tmp/h03-second/calibration_bands.csv
+          cmp reports/h03_final_draw_diagnostic/REPORT.md /tmp/h03-second/REPORT.md
+      - name: Confirm only derived read-only diagnostic files changed
+        run: |
+          git diff --exit-code -- data/live reports/model6 models/
+          test -f reports/h03_final_draw_diagnostic/summary.json
+          test -f reports/h03_final_draw_diagnostic/REPORT.md
+          test -f reports/h03_final_draw_diagnostic/calibration_bands.csv
+      - name: Commit H03 research outputs without modifying frozen evidence
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add reports/h03_final_draw_diagnostic/
+          git diff --cached --check
+          if ! git diff --cached --quiet; then
+            git commit -m 'Archive final H03 source-led diagnostic and no-go report'
+            git push origin HEAD:research/h03-final-draw-diagnostic-gw13
+          fi

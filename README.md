@@ -1,5 +1,12 @@
 # Football Copilot
 
+## GW14 official pre-match release — 4 December 2026
+
+**All ten fixtures are prospectively frozen** at **09:53 GMT Friday 4 December**, with the first kickoff **Chelsea v Liverpool, Saturday 5 December 12:30 GMT**. Lead **26.61h**, so **10/10 meet T−24** with **no timing exception**. The live UK odds snapshot includes **19–20 bookmakers per fixture**, is genuinely captured before kickoff and is not guaranteed to represent opening prices. [GW14 full four-way picks and probability table](docs/gameweeks/GW14.md) · [successful immutable release workflow](https://github.com/dhandan/football-copilot/actions/runs/47310633162) · [GW14 lifecycle issue #30](https://github.com/dhandan/football-copilot/issues/30).
+
+We continue **unchanged Model 2** as own statistical benchmark, **fixed 40% Model 2 / 60% UK market** as provisional primary, **adaptive v1.0** as unpromoted experiment and **market-only strictly as external comparator**, not a candidate replacement. No predictor enhancements or reweighting. H03 has completed its final draw discrimination investigation with a NO-GO for another same-input challenger. Active development emphasis returns to trustworthy V2 conversational analytics and the full Football Insight Copilot, while compulsory weekly frozen forecasting/retrospectives continue. **GW14 results not yet scored.**
+
+
 ## H03 final draw diagnostic (4 December 2026)
 
 [Reproducible final H03 report](reports/h03_final_draw_diagnostic/REPORT.md) compares 1,100 previously reused historical fixtures with 80 independent prospective frozen fixtures, without pooling or altering forecasts. The fixed 40/60 assigned **254.3 expected draws versus 268 historical actuals**, and **19.2 expected versus 21 prospective actuals**, despite **zero draw top-class selections**. Draw AUC was **0.543 historical**, **0.591 prospective** (exploratory 95% CI 0.452–0.731): weak draw discrimination, not zero draw probability. Market-only remains the stronger probability comparator; **NO-GO for another same-input draw challenger**, pending genuinely independent point-in-time information. [Full details and guardrails](docs/experiments/H03_DRAW_DISCRIMINATION.md).

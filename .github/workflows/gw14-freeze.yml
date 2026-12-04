@@ -49,6 +49,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_gw12_*.py' -v
           python -m unittest tests.test_gw14_adaptive_freeze -v
           python -m unittest tests.test_h03_final_diagnostic -v
+          python -m unittest tests.test_h03_final_diagnostic -v
           python scripts/validate_project.py
       - name: Perform fixture and Model 2 dry-run without odds/official writes
         run: python scripts/run_gameweek_once.py --gameweek 14 --dry-run
@@ -129,5 +130,5 @@ jobs:
           git diff --cached --name-only
           git diff --cached --check
           git diff --cached --quiet && { echo 'No GW14 artifacts staged'; exit 1; }
-          git commit -m 'Freeze official GW14 forecasts and journal with T24 exception'
+          git commit -m 'Freeze official GW14 forecasts and journal with measured T24 lead'
           git push origin HEAD:feature/gw14-2026-27-freeze

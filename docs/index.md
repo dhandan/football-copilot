@@ -1,5 +1,13 @@
 # Football Copilot
 
+## Latest checkpoint: GW13 scored and independently verified (4 December 2026)
+
+- [GW13 full post-match evaluation](gameweeks/GW13.md): FPL 10/10 final results, **9/10 exact Football-Data matches**, and **one separately sourced Tottenham–Fulham 1–1** from the published Sky Sports report (the external CSV lagged). **All four original frozen approaches 6/10 (60%)**; market-only led GW13 Log Loss **0.92934** and Brier **0.54950**, with **four actual draws, zero predicted draws**.
+- [GW13 results](../data/live/results/2026_27_gw13_results.csv) · [four-way scored fixtures](../data/live/evaluations/2026_27_gw13_four_way_fixture_scores.csv) · [GW13 metrics](../data/live/evaluations/2026_27_gw13_four_way_summary.csv) · [successful independent verification/evaluation workflow](https://github.com/dhandan/football-copilot/actions/runs/47303825495).
+- **Exact GW6–GW13 80-fixture prospective comparison:** market-only **40/80 (50.00%)**, fixed 40/60 **40/80 (50.00%)**, Model 2 **37/80 (46.25%)**. Market-only leads both proper scoring metrics, so no evidence fixed 40/60 adds value over market-only. [Cumulative report](../data/live/evaluations/2026_27_gw06_gw13_comparable_summary.csv); adaptive eligible only GW8–GW13 (**29/60 = 48.33%**).
+- **Decision:** no post-hoc model or weights changes; fixed 40/60 stays provisional for continuity pending preregistered governance. [Season tracker](../data/live/evaluations/2026_27_season_performance.csv) includes GW13, and the completed app evaluation is archived. Continue draw discrimination, independent event data feasibility and V2 conversational reliability.
+
+
 ## Latest checkpoint: GW13 official pre-match freeze (1 December 2026)
 
 - [GW13 frozen four-way pre-match predictions and full 40/60 probabilities](gameweeks/GW13.md): 10/10 fixtures, archived at **09:09 GMT Tuesday 1 December** with **10.85 hours' lead** before the opening Coventry City–Ipswich fixture at 20:00. **9/10** met T−24; user explicitly waived that *timing target only*. All forecast/odds data were captured ahead of kickoff; no results used.

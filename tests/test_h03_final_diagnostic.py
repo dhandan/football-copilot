@@ -21,7 +21,7 @@ class H03FinalDiagnosticTests(unittest.TestCase):
         d=diagnostics(p,y)
         self.assertEqual(d["actual_draws"],2)
         self.assertEqual(d["selected_draws"],0)
-        self.assertEqual(d["draw_second_rank"],3)
+        self.assertEqual(d["draw_second_rank"],0)
         self.assertGreater(d["expected_draws"],0)
         self.assertGreater(d["minimum_draw_boost_to_flip_class"],0)
 

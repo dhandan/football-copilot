@@ -1,0 +1,11 @@
+ResultTimestamp,Season,Gameweek,FixtureId,FixtureDate,HomeTeam,AwayTeam,APIHomeTeam,APIAwayTeam,Status,ActualHomeGoals,ActualAwayGoals,ActualScore,ActualResult,ActualResultCode,APIWinner,LastUpdated
+2026-12-04T09:09:44+00:00,2026/27,13,125,2026-12-01,Coventry City,Ipswich,Coventry City,Ipswich Town,FINISHED,2,0,2-0,Coventry City,H,HOME_TEAM,2026-12-01T20:00:00Z
+2026-12-04T09:09:44+00:00,2026/27,13,124,2026-12-02,Chelsea,Crystal Palace,Chelsea,Crystal Palace,FINISHED,2,1,2-1,Chelsea,H,HOME_TEAM,2026-12-02T19:30:00Z
+2026-12-04T09:09:44+00:00,2026/27,13,126,2026-12-02,Hull City,Nott'm Forest,Hull City,Nott'm Forest,FINISHED,1,1,1-1,Draw,D,DRAW,2026-12-02T19:30:00Z
+2026-12-04T09:09:44+00:00,2026/27,13,127,2026-12-02,Liverpool,Sunderland,Liverpool,Sunderland,FINISHED,2,1,2-1,Liverpool,H,HOME_TEAM,2026-12-02T19:30:00Z
+2026-12-04T09:09:44+00:00,2026/27,13,128,2026-12-02,Man City,Leeds,Man City,Leeds,FINISHED,2,0,2-0,Man City,H,HOME_TEAM,2026-12-02T19:30:00Z
+2026-12-04T09:09:44+00:00,2026/27,13,121,2026-12-02,Aston Villa,Everton,Aston Villa,Everton,FINISHED,2,1,2-1,Aston Villa,H,HOME_TEAM,2026-12-02T20:15:00Z
+2026-12-04T09:09:44+00:00,2026/27,13,122,2026-12-02,Bournemouth,Brighton,Bournemouth,Brighton,FINISHED,0,0,0-0,Draw,D,DRAW,2026-12-02T20:15:00Z
+2026-12-04T09:09:44+00:00,2026/27,13,123,2026-12-02,Brentford,Arsenal,Brentford,Arsenal,FINISHED,1,1,1-1,Draw,D,DRAW,2026-12-02T20:15:00Z
+2026-12-04T09:09:44+00:00,2026/27,13,129,2026-12-02,Newcastle,Man United,Newcastle,Man Utd,FINISHED,2,1,2-1,Newcastle,H,HOME_TEAM,2026-12-02T20:15:00Z
+2026-12-04T09:09:44+00:00,2026/27,13,130,2026-12-03,Tottenham,Fulham,Spurs,Fulham,FINISHED,1,1,1-1,Draw,D,DRAW,2026-12-03T20:00:00Z

@@ -1,5 +1,10 @@
 # Football Copilot Model Card
 
+## H03 final diagnostic: draw probability versus draw picks — 4 December 2026
+
+The [read-only diagnostic](reports/h03_final_draw_diagnostic/REPORT.md) found no evidence to promote a draw-specific challenger. Across **80 prospectively frozen GW6–GW13 games**, fixed 40/60 assigned an aggregate **19.17 expected draws** versus **21 observed**, but selected **0 draws** as its most probable 1X2 class. Draw AUC **0.591** with 8-week cluster-bootstrap 95% interval **0.452–0.731**: draw ranking remains weak and uncertain. Historical data (previously reused in development) yielded **254.33 expected draws** versus **268 actual**, AUC **0.543**, 0 draw argmax picks. Distinguish marginal draw calibration from conditional discrimination and decision ranking. The prospective fixed blend is worse than market-only in Log Loss and multiclass Brier. **NO-GO** for same-feature draw reweighting; fixed primary unchanged pending preregistered market-only governance (#2) and independent point-in-time signal feasibility (#15).
+
+
 ## GW13 verified retrospective — 4 December 2026
 
 The [GW13 full retrospective](docs/gameweeks/GW13.md) scores all four immutable 1 December forecasts on ten finished fixtures independently verified against FPL and external evidence (nine Football-Data exact matches; Tottenham–Fulham via published Sky Sports final report because the CSV lagged). **GW13: all four methods 6/10**, market-only leads on Log Loss **0.929342** and Brier **0.549496**. Four actual draws, none selected. Model 2 hit **2/10** exact scores.

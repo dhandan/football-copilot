@@ -1,5 +1,12 @@
 # Football Copilot Model Card
 
+## GW14 unchanged model roles and official pre-match capture — 4 December 2026
+
+[GW14 release journal](docs/gameweeks/GW14.md) records the official frozen ten-match 2026/27 pre-match release at **Friday 4 December 09:53 GMT**, with **26.61h** to the first kickoff Saturday 5 December 12:30 GMT and **all 10/10 meeting T−24**; UK live h2h odds covered **19–20 bookmakers/fixture**. This is one timestamped live sample, not necessarily market opening prices. Forecasts were frozen before any kickoff, remain immutable, and are **not yet scored**. [Official successful workflow](https://github.com/dhandan/football-copilot/actions/runs/47310633162).
+
+**Do not change model roles:** Model 2 original in-house benchmark; fixed **40% Model 2 / 60% market** provisional operational primary; adaptive v1.0 in-house experimental challenger, **not promoted**; market-only **external comparison only**, not a primary-replacement candidate. No new algorithm, weights, data enrichment or draw tuning introduced. The H03 draw diagnostic is completed NO-GO for another same-information adjustment. Original historical benchmark and target remain **594/1,100 (54.00%)** and **616/1,100 (56.00%)**, separate from live GW6+ cohorts. Preserve source identity, model versions, current-season result-only history, authentic market timestamps and all probabilities for post-GW14 scoring.
+
+
 ## H03 final diagnostic: draw probability versus draw picks — 4 December 2026
 
 The [read-only diagnostic](reports/h03_final_draw_diagnostic/REPORT.md) found no evidence to promote a draw-specific challenger. Across **80 prospectively frozen GW6–GW13 games**, fixed 40/60 assigned an aggregate **19.17 expected draws** versus **21 observed**, but selected **0 draws** as its most probable 1X2 class. Draw AUC **0.591** with 8-week cluster-bootstrap 95% interval **0.452–0.731**: draw ranking remains weak and uncertain. Historical data (previously reused in development) yielded **254.33 expected draws** versus **268 actual**, AUC **0.543**, 0 draw argmax picks. Distinguish marginal draw calibration from conditional discrimination and decision ranking. The prospective fixed blend is worse than market-only in Log Loss and multiclass Brier. **NO-GO** for same-feature draw reweighting; fixed primary unchanged pending preregistered market-only governance (#2) and independent point-in-time signal feasibility (#15).

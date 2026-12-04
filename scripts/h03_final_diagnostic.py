@@ -90,7 +90,7 @@ def diagnostics(p, actual):
         "mean_p_draw_not_draw": float(d[~y].mean()) if observed<n else float("nan"),
         "draw_discrimination_auc": draw_auc(d,y),
         "binary_draw_brier": float(np.mean((d-y)**2)),
-        "binary_draw_logloss": float(np.mean(-y*np.log(np.maximum(d,1e-15))
+        "binary_draw_logloss": float(np.mean(-y.astype(float)*np.log(np.maximum(d,1e-15))
                   -(~y)*np.log(np.maximum(1-d,1e-15)))),
         "overall_correct": int(np.sum(selected==actual)),
         "overall_accuracy": float(np.mean(selected==actual)),

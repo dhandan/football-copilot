@@ -64,3 +64,16 @@ Assess the legal, free historical `openplay` event data identified in H09 with f
 - Production Model 2, the fixed 40/60 champion, official GW1–GW11 predictions and verified results remain unmodified.
 
 **Product status:** H03 measurement and reproducible research harness implemented; experimental draw-aware formulation rejected; no new predictive model released.
+
+---
+
+## Final H03 diagnostic checkpoint — 4 December 2026
+
+**Decision: NO-GO for another same-information draw challenger.** [Full reproducible 1,100 historical versus 80 genuinely frozen prospective diagnostic](../../reports/h03_final_draw_diagnostic/REPORT.md); [source-led summary JSON](../../reports/h03_final_draw_diagnostic/summary.json); [fixed draw-probability calibration bins](../../reports/h03_final_draw_diagnostic/calibration_bands.csv); [CI implementation](../../scripts/h03_final_diagnostic.py).
+
+The fixed 40/60 model assigned **254.33 expected draws versus 268 observed** historically, and **19.17 expected versus 21 observed** in the GW6–GW13 prospective cohort. It never selected draws as the *most probable outcome*, but this is distinct from marginal probability calibration. The draw class was second-ranked **523/1,100** historically and **32/80** prospectively. Draw AUC was **0.543** (historical; previously reused) and **0.591** (prospective; exploratory week-cluster bootstrap CI **0.452–0.731**). This is weak draw discrimination with substantial prospective uncertainty; zero argmax draw picks alone is not evidence of a missing 26% probability mass.
+
+The fixed 40/60 yielded lower 1X2 probability quality than market-only: prospective **Log Loss +0.02655** and **multiclass Brier +0.01819** *relative to the market* (positive means worse). The eight-week cluster-bootstrap intervals exclude zero in this exploratory analysis but the tiny number of temporal clusters, distinct source snapshot timing and historical reuse do **not** establish deployable superiority or authorise a retroactive promotion.
+
+**Do not** repeat Dixon–Coles, direct multiclass, simple draw multipliers, H03 v1 xG balance or train an H03 v2 challenger on these outcomes. Continue the frozen weekly releases, preregister a market-only governance decision through H01 and screen genuinely independent, lawful point-in-time football events under #15. This is a source-led final diagnostic, not a newly fitted model; no prior prediction/market/result source files changed.
+

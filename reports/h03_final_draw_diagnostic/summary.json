@@ -1,0 +1,266 @@
+{
+  "Historical (development/reused)": {
+    "Model 2": {
+      "matches": 1100,
+      "actual_draws": 268,
+      "actual_draw_rate": 0.24363636363636362,
+      "expected_draws": 250.85937309383144,
+      "mean_p_draw": 0.22805397553984677,
+      "observed_minus_expected_draws": 17.140626906168563,
+      "draw_count_z": 1.235823254855858,
+      "draw_count_95pct_approx": [
+        223.67455632971507,
+        278.0441898579478
+      ],
+      "selected_draws": 0,
+      "draw_second_rank": 409,
+      "draw_third_rank": 691,
+      "max_draw_probability": 0.3216998842097477,
+      "mean_winner_vs_draw_margin": 0.2920465190700956,
+      "min_winner_vs_draw_margin": 0.0814475644322254,
+      "minimum_draw_boost_to_flip_class": 0.05421953678855601,
+      "median_draw_boost_to_flip_class": 0.15375557137778784,
+      "mean_p_draw_actual_draw": 0.23115717693105703,
+      "mean_p_draw_not_draw": 0.22705438663017802,
+      "draw_discrimination_auc": 0.5274334457520092,
+      "binary_draw_brier": 0.18417059107407086,
+      "binary_draw_logloss": 0.5548114017344924,
+      "overall_correct": 574,
+      "overall_accuracy": 0.5218181818181818,
+      "overall_logloss": 1.0037472679957136,
+      "overall_multiclass_brier": 0.5999316877851392,
+      "draw_auc_bootstrap_95pct": [
+        0.4877055027271726,
+        0.5686443224080008
+      ]
+    },
+    "Market-only": {
+      "matches": 1100,
+      "actual_draws": 268,
+      "actual_draw_rate": 0.24363636363636362,
+      "expected_draws": 256.6447918598248,
+      "mean_p_draw": 0.23331344714529528,
+      "observed_minus_expected_draws": 11.355208140175193,
+      "draw_count_z": 0.8140464849714679,
+      "draw_count_95pct_approx": [
+        229.30457435919467,
+        283.98500936045497
+      ],
+      "selected_draws": 0,
+      "draw_second_rank": 648,
+      "draw_third_rank": 452,
+      "max_draw_probability": 0.3041369000850185,
+      "mean_winner_vs_draw_margin": 0.306122305122606,
+      "min_winner_vs_draw_margin": 0.05149723596634942,
+      "minimum_draw_boost_to_flip_class": 0.034226437123289766,
+      "median_draw_boost_to_flip_class": 0.1607308189463827,
+      "mean_p_draw_actual_draw": 0.24038632419305722,
+      "mean_p_draw_not_draw": 0.23103516463471813,
+      "draw_discrimination_auc": 0.5487182477037887,
+      "binary_draw_brier": 0.18292781327103158,
+      "binary_draw_logloss": 0.5507766501578001,
+      "overall_correct": 595,
+      "overall_accuracy": 0.5409090909090909,
+      "overall_logloss": 0.9681538993590075,
+      "overall_multiclass_brier": 0.5763102917916832,
+      "draw_auc_bootstrap_95pct": [
+        0.5085607055433464,
+        0.5871275359618088
+      ]
+    },
+    "Fixed 40/60": {
+      "matches": 1100,
+      "actual_draws": 268,
+      "actual_draw_rate": 0.24363636363636362,
+      "expected_draws": 254.33062435342745,
+      "mean_p_draw": 0.23120965850311587,
+      "observed_minus_expected_draws": 13.669375646572547,
+      "draw_count_z": 0.9814624667098254,
+      "draw_count_95pct_approx": [
+        227.03261024077634,
+        281.62863846607854
+      ],
+      "selected_draws": 0,
+      "draw_second_rank": 523,
+      "draw_third_rank": 577,
+      "max_draw_probability": 0.2898911683654293,
+      "mean_winner_vs_draw_margin": 0.29669114253547263,
+      "min_winner_vs_draw_margin": 0.06876079227946003,
+      "minimum_draw_boost_to_flip_class": 0.0456862248508339,
+      "median_draw_boost_to_flip_class": 0.15865249065072823,
+      "mean_p_draw_actual_draw": 0.23669466528825717,
+      "mean_p_draw_not_draw": 0.2294428534329021,
+      "draw_discrimination_auc": 0.543085354477612,
+      "binary_draw_brier": 0.18316855069709914,
+      "binary_draw_logloss": 0.5515430132595138,
+      "overall_correct": 594,
+      "overall_accuracy": 0.54,
+      "overall_logloss": 0.9760698577642009,
+      "overall_multiclass_brier": 0.5810436270968987,
+      "draw_auc_bootstrap_95pct": [
+        0.5020760129792492,
+        0.5821214977855363
+      ]
+    },
+    "paired_versus_market": {
+      "Model 2": {
+        "delta_logloss": 0.035593368636706015,
+        "delta_logloss_bootstrap_95pct": [
+          0.022336372925184665,
+          0.04900483024254791
+        ],
+        "delta_multiclass_brier": 0.02362139599345574,
+        "delta_brier_bootstrap_95pct": [
+          0.014288776206087534,
+          0.033047082459226565
+        ],
+        "bootstrap_unit": "fixture"
+      },
+      "Fixed 40/60": {
+        "delta_logloss": 0.007915958405193232,
+        "delta_logloss_bootstrap_95pct": [
+          0.0026815884347649917,
+          0.013096946586334554
+        ],
+        "delta_multiclass_brier": 0.004733335305215363,
+        "delta_brier_bootstrap_95pct": [
+          0.001089575860752623,
+          0.008371555694305597
+        ],
+        "bootstrap_unit": "fixture"
+      }
+    }
+  },
+  "GW6-GW13 (prospective frozen)": {
+    "Model 2": {
+      "matches": 80,
+      "actual_draws": 21,
+      "actual_draw_rate": 0.2625,
+      "expected_draws": 18.388504379504376,
+      "mean_p_draw": 0.2298563047438047,
+      "observed_minus_expected_draws": 2.6114956204956243,
+      "draw_count_z": 0.6958794404282709,
+      "draw_count_95pct_approx": [
+        11.033018473754261,
+        25.74399028525449
+      ],
+      "selected_draws": 0,
+      "draw_second_rank": 26,
+      "draw_third_rank": 54,
+      "max_draw_probability": 0.261,
+      "mean_winner_vs_draw_margin": 0.2873290805665806,
+      "min_winner_vs_draw_margin": 0.11499999999999999,
+      "minimum_draw_boost_to_flip_class": 0.07621973094170403,
+      "median_draw_boost_to_flip_class": 0.15459739245088067,
+      "mean_p_draw_actual_draw": 0.23689196013005537,
+      "mean_p_draw_not_draw": 0.227352088419885,
+      "draw_discrimination_auc": 0.5710250201775625,
+      "binary_draw_brier": 0.19194427792169716,
+      "binary_draw_logloss": 0.5698770376866477,
+      "overall_correct": 37,
+      "overall_accuracy": 0.4625,
+      "overall_logloss": 1.0953156740839702,
+      "overall_multiclass_brier": 0.6627324523524488,
+      "draw_auc_bootstrap_95pct": [
+        0.40421934201147913,
+        0.7295836432112891
+      ]
+    },
+    "Market-only": {
+      "matches": 80,
+      "actual_draws": 21,
+      "actual_draw_rate": 0.2625,
+      "expected_draws": 19.692847630171414,
+      "mean_p_draw": 0.2461605953771427,
+      "observed_minus_expected_draws": 1.3071523698285858,
+      "draw_count_z": 0.34014791399512684,
+      "draw_count_95pct_approx": [
+        12.16077543612958,
+        27.22491982421325
+      ],
+      "selected_draws": 0,
+      "draw_second_rank": 41,
+      "draw_third_rank": 39,
+      "max_draw_probability": 0.2945479754712448,
+      "mean_winner_vs_draw_margin": 0.25825788208892,
+      "min_winner_vs_draw_margin": 0.07443515793210059,
+      "minimum_draw_boost_to_flip_class": 0.04955954067983248,
+      "median_draw_boost_to_flip_class": 0.13669972665052568,
+      "mean_p_draw_actual_draw": 0.2547074840947759,
+      "mean_p_draw_not_draw": 0.24311848244374787,
+      "draw_discrimination_auc": 0.5916061339790153,
+      "binary_draw_brier": 0.19034123978964407,
+      "binary_draw_logloss": 0.5663192463915978,
+      "overall_correct": 40,
+      "overall_accuracy": 0.5,
+      "overall_logloss": 1.0104999713375247,
+      "overall_multiclass_brier": 0.6055316642531208,
+      "draw_auc_bootstrap_95pct": [
+        0.4561128526645768,
+        0.7177867086193745
+      ]
+    },
+    "Fixed 40/60": {
+      "matches": 80,
+      "actual_draws": 21,
+      "actual_draw_rate": 0.2625,
+      "expected_draws": 19.1711103299046,
+      "mean_p_draw": 0.2396388791238075,
+      "observed_minus_expected_draws": 1.8288896700953998,
+      "draw_count_z": 0.4801338305184814,
+      "draw_count_95pct_approx": [
+        11.705225767019162,
+        26.63699489279004
+      ],
+      "selected_draws": 0,
+      "draw_second_rank": 32,
+      "draw_third_rank": 48,
+      "max_draw_probability": 0.272134773001648,
+      "mean_winner_vs_draw_margin": 0.26315237738883723,
+      "min_winner_vs_draw_margin": 0.1126746871783596,
+      "minimum_draw_boost_to_flip_class": 0.074352564408599,
+      "median_draw_boost_to_flip_class": 0.14085551108580358,
+      "mean_p_draw_actual_draw": 0.24758127450888767,
+      "mean_p_draw_not_draw": 0.2368119248342027,
+      "draw_discrimination_auc": 0.5907990314769975,
+      "binary_draw_brier": 0.19079081542387946,
+      "binary_draw_logloss": 0.5671610224794827,
+      "overall_correct": 40,
+      "overall_accuracy": 0.5,
+      "overall_logloss": 1.03705300396221,
+      "overall_multiclass_brier": 0.6237201408227154,
+      "draw_auc_bootstrap_95pct": [
+        0.45152831978042934,
+        0.730802415875755
+      ]
+    },
+    "paired_versus_market": {
+      "Model 2": {
+        "delta_logloss": 0.08481570274644563,
+        "delta_logloss_bootstrap_95pct": [
+          0.02953337993169648,
+          0.1458646750609173
+        ],
+        "delta_multiclass_brier": 0.05720078809932805,
+        "delta_brier_bootstrap_95pct": [
+          0.015468506689025895,
+          0.10450487104018247
+        ],
+        "bootstrap_unit": "gameweek (8 small clusters)"
+      },
+      "Fixed 40/60": {
+        "delta_logloss": 0.026553032624685512,
+        "delta_logloss_bootstrap_95pct": [
+          0.005675398579676857,
+          0.04936307283774752
+        ],
+        "delta_multiclass_brier": 0.018188476569594623,
+        "delta_brier_bootstrap_95pct": [
+          0.0023967509383562018,
+          0.035675846587128204
+        ],
+        "bootstrap_unit": "gameweek (8 small clusters)"
+      }
+    }
+  }
+}

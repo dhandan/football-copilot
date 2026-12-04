@@ -1,5 +1,13 @@
 # Football Copilot
 
+## GW14 official pre-match freeze — 4 December 2026
+
+- [GW14 full model-by-model predictions, complete fixed 40/60 H/D/A vectors and source integrity](gameweeks/GW14.md): **10/10 genuine pre-kickoff fixtures**, capture **4 Dec 09:53 GMT**, first kickoff **Chelsea–Liverpool 5 Dec 12:30 GMT** (minimum lead **26.61h**), **10/10 at T−24**, live UK odds **19–20 bookmakers per game**. [Successful official GitHub Actions release](https://github.com/dhandan/football-copilot/actions/runs/47310633162).
+- [Official Model 2 freeze](../data/live/predictions/2026_27_gw14_predictions.csv) · [fixed 40/60 provisional primary freeze](../data/live/challenger_predictions/2026_27_gw14_market_shadow_predictions.csv) · [adaptive v1.0 shadow-only freeze](../data/live/challenger_predictions/2026_27_gw14_adaptive_confidence_v1.csv). **Market-only is strictly an external comparison benchmark.** No model or weight changes.
+- The H03 [final diagnostic](../reports/h03_final_draw_diagnostic/REPORT.md) ruled out further same-information draw tuning. Focus product development on deterministic factual V2 analytics, conversation routing, comparisons, follow-ups and presentation rather than further speculative enrichment; continue mandatory weekly forecast evaluation.
+- **GW14 results are pending;** after all ten games, verify independent sources and score all four unchanged forecasts on the same fixtures; extend primary GW6–GW14 to 90 fixtures and adaptive GW8–GW14 to 70. [Lifecycle checklist issue #30](https://github.com/dhandan/football-copilot/issues/30).
+
+
 ## H03 draw investigation — final evidence checkpoint (4 December 2026)
 
 The [final read-only H03 source-led report](../reports/h03_final_draw_diagnostic/REPORT.md) analysed the original **1,100-match historical development** dataset separately from **80 genuinely frozen GW6–GW13 fixtures**. Fixed 40/60 expected **254.3 versus 268 historical draws**, and **19.2 versus 21 prospective draws**: probability estimates are not zero despite **zero top-class draw selections**. Draw discrimination is weak: fixed draw AUC **0.543 historical** and **0.591 prospective** (exploratory CI **0.452–0.731**). Prospective market-only leads fixed 40/60 on both Log Loss and Brier; no evidence justifies another draw multiplier or same-feature challenger. **NO-GO for H03 v2 with existing inputs; proceed only on new point-in-time information**. [Machine-readable metrics](../reports/h03_final_draw_diagnostic/summary.json) · [calibration bands](../reports/h03_final_draw_diagnostic/calibration_bands.csv) · [unchanged baseline rules](experiments/H03_DRAW_DISCRIMINATION.md).

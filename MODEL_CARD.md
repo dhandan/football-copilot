@@ -1,5 +1,12 @@
 # Football Copilot Model Card
 
+## GW13 verified retrospective — 4 December 2026
+
+The [GW13 full retrospective](docs/gameweeks/GW13.md) scores all four immutable 1 December forecasts on ten finished fixtures independently verified against FPL and external evidence (nine Football-Data exact matches; Tottenham–Fulham via published Sky Sports final report because the CSV lagged). **GW13: all four methods 6/10**, market-only leads on Log Loss **0.929342** and Brier **0.549496**. Four actual draws, none selected. Model 2 hit **2/10** exact scores.
+
+**GW6–GW13 80-fixture prospective evidence:** Model 2 **37/80 (46.25%)**; unchanged fixed 40/60 **40/80 (50%)**; market-only **40/80 (50%)**. Market-only scores better probabilities by both Log Loss (**1.010500** vs fixed **1.037053**) and multiclass Brier (**0.605532** vs fixed **0.623720**). Adaptive v1.0 has only **GW8–GW13 60-fixture** eligibility (29/60 on the identical sample), remains unpromoted. The operational fixed 40/60 remains provisional without post-result tuning; any future switch to market-only requires prospective, preregistered governance. Historical **594/1,100 54%** benchmark and **616/1,100 56%** target unchanged. [Scored artefacts](data/live/evaluations/2026_27_gw13_four_way_summary.csv) · [Cumulative comparison](data/live/evaluations/2026_27_gw06_gw13_comparable_summary.csv).
+
+
 ## GW13 prospective pre-match release — 1 December 2026
 
 All ten GW13 forecasts were frozen at **09:09 GMT before kickoff**; [GW13 evidence](docs/gameweeks/GW13.md). The established Model 2 benchmark, fixed **40% Model 2 / 60% UK live no-vig market provisional primary**, market-only comparator and unpromoted preregistered adaptive v1.0 continue without retuning. Market sample: **18–19 UK bookmakers per fixture**, Tuesday capture, not guaranteed opening odds. Earliest fixture **20:00 GMT on 1 December** (lead **10.85 hours**); user-authorised T−24 exception, other 9/10 met T−24. All ten captures were prior to kickoff, and market/forecast identity and probability integrity gates passed. **Not yet scored**. Historical 594/1,100 (54%) and target 616/1,100 (56%) remain distinct. The older historic descriptions below remain historical; active GW13 Streamlit primary is the fixed blend.

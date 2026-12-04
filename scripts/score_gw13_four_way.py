@@ -145,7 +145,7 @@ def validate_and_score(frozen, adaptive, results):
             AwayGoalMAE=float(data["AwayGoalMAE"].mean())
                 if "AwayGoalMAE" in data and approach=="Model2_v1.0" else np.nan))
     grouped=grouped.merge(pd.DataFrame(diagnostics),on="Approach",validate="one_to_one")
-    grouped.insert(0,"Gameweek",12)
+    grouped.insert(0,"Gameweek",13)
     if len(grouped)!=4 or not grouped["Matches"].eq(10).all():
         raise RuntimeError("Four-way GW13 summary incomplete")
     return scores, grouped
@@ -153,9 +153,9 @@ def validate_and_score(frozen, adaptive, results):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument("--gameweek",type=int,default=12)
+    parser.add_argument("--gameweek",type=int,default=13)
     args=parser.parse_args()
-    if args.gameweek!=12:
+    if args.gameweek!=13:
         raise ValueError("Only GW13 supported")
     d=ROOT/"data/live"
     prefix="2026_27_gw13"

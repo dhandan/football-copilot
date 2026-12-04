@@ -1,5 +1,10 @@
 # Football Copilot
 
+## H03 draw investigation — final evidence checkpoint (4 December 2026)
+
+The [final read-only H03 source-led report](../reports/h03_final_draw_diagnostic/REPORT.md) analysed the original **1,100-match historical development** dataset separately from **80 genuinely frozen GW6–GW13 fixtures**. Fixed 40/60 expected **254.3 versus 268 historical draws**, and **19.2 versus 21 prospective draws**: probability estimates are not zero despite **zero top-class draw selections**. Draw discrimination is weak: fixed draw AUC **0.543 historical** and **0.591 prospective** (exploratory CI **0.452–0.731**). Prospective market-only leads fixed 40/60 on both Log Loss and Brier; no evidence justifies another draw multiplier or same-feature challenger. **NO-GO for H03 v2 with existing inputs; proceed only on new point-in-time information**. [Machine-readable metrics](../reports/h03_final_draw_diagnostic/summary.json) · [calibration bands](../reports/h03_final_draw_diagnostic/calibration_bands.csv) · [unchanged baseline rules](experiments/H03_DRAW_DISCRIMINATION.md).
+
+
 ## Latest checkpoint: GW13 scored and independently verified (4 December 2026)
 
 - [GW13 full post-match evaluation](gameweeks/GW13.md): FPL 10/10 final results, **9/10 exact Football-Data matches**, and **one separately sourced Tottenham–Fulham 1–1** from the published Sky Sports report (the external CSV lagged). **All four original frozen approaches 6/10 (60%)**; market-only led GW13 Log Loss **0.92934** and Brier **0.54950**, with **four actual draws, zero predicted draws**.

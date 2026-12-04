@@ -1,5 +1,10 @@
 # Football Copilot
 
+## H03 final draw diagnostic (4 December 2026)
+
+[Reproducible final H03 report](reports/h03_final_draw_diagnostic/REPORT.md) compares 1,100 previously reused historical fixtures with 80 independent prospective frozen fixtures, without pooling or altering forecasts. The fixed 40/60 assigned **254.3 expected draws versus 268 historical actuals**, and **19.2 expected versus 21 prospective actuals**, despite **zero draw top-class selections**. Draw AUC was **0.543 historical**, **0.591 prospective** (exploratory 95% CI 0.452–0.731): weak draw discrimination, not zero draw probability. Market-only remains the stronger probability comparator; **NO-GO for another same-input draw challenger**, pending genuinely independent point-in-time information. [Full details and guardrails](docs/experiments/H03_DRAW_DISCRIMINATION.md).
+
+
 ## Current release: GW13 independently verified and evaluated (4 December 2026)
 
 All ten [GW13 results](data/live/results/2026_27_gw13_results.csv) were verified from FPL against the original locked fixtures; **nine** also matched Football-Data.co.uk and **Tottenham 1–1 Fulham** was independently cross-checked with [Sky Sports](https://www.skysports.com/football/tottenham-hotspur-vs-fulham/559573), as the independent CSV did not yet contain that fixture. [GW13 four-way scoring](data/live/evaluations/2026_27_gw13_four_way_summary.csv): **all four methods 6/10 (60%)**, market-only best Log Loss **0.92934** and Brier **0.54950**; four actual draws, none selected. [Full retrospective](docs/gameweeks/GW13.md) documents forecast integrity, source limitations, goal errors, cold starts and disagreement.

@@ -77,7 +77,7 @@ def main():
         ("All 40/60 probability vectors reconciled",True),
         ("24-hour target met across all 10",eligible==10),
     ])
-    text=f"""# Football Copilot 2026/27: Gameweek 13
+    text=f"""# Football Copilot 2026/27: Gameweek 14
 
 **Status: OFFICIAL PRE-MATCH FROZEN — {capture}. Results and post-match scoring PENDING.**
 

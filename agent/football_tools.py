@@ -71,6 +71,7 @@ def _current_season_form(team: str, games: int):
     files = sorted(folder.glob("2026_27_gw??_results.csv"))
     all_matches = []
     seen = set()
+    verified_gameweeks = {}
     for file in files:
         frame = pd.read_csv(file)
         required = {"Season", "FixtureId", "FixtureDate", "HomeTeam", "AwayTeam",
@@ -83,6 +84,26 @@ def _current_season_form(team: str, games: int):
             continue
         if not (frame["Season"] == "2026/27").all():
             continue
+        # Only fully complete, consistent snapshot files can be sources.
+        if ("Gameweek" not in frame.columns or "ResultTimestamp" not in frame.columns
+                or frame["FixtureId"].duplicated().any()
+                or frame["ActualHomeGoals"].isna().any()
+                or frame["ActualAwayGoals"].isna().any()):
+            continue
+        import re
+        fixture_file = re.fullmatch(r"2026_27_gw(\d{2})_results\.csv", file.name)
+        if not fixture_file:
+            continue
+        gw = int(fixture_file.group(1))
+        if not frame["Gameweek"].eq(gw).all():
+            continue
+        captures = pd.to_datetime(frame["ResultTimestamp"], utc=True, errors="coerce")
+        if captures.isna().any():
+            continue
+        verified_gameweeks[gw] = {
+            "snapshot_as_of_utc": captures.max().isoformat(),
+            "last_match_date": str(frame["FixtureDate"].max()),
+        }
         for _, row in frame.iterrows():
             key = (str(row["FixtureDate"]), str(row["HomeTeam"]), str(row["AwayTeam"]))
             if key in seen:
@@ -116,10 +137,21 @@ def _current_season_form(team: str, games: int):
             pass
     all_matches.sort(key=lambda item: (item[0], item[3]), reverse=True)
     matches = all_matches[:games]
+    # Archive freshness is a saved source timestamp, not a live API claim.
+    latest_gw = max(verified_gameweeks, default=None)
+    freshness = {
+        "latest_completed_gameweek": latest_gw,
+        "latest_result_date": (
+            verified_gameweeks[latest_gw]["last_match_date"] if latest_gw is not None else None),
+        "result_snapshot_as_of_utc": (
+            verified_gameweeks[latest_gw]["snapshot_as_of_utc"] if latest_gw is not None else None),
+        "verified_completed_gameweeks": sorted(verified_gameweeks),
+        "freshness_note": "Repository-archived completed results only; not a live fixture feed.",
+    }
     if not matches:
         return {"type": "form_summary", "season": "2026/27",
                 "source": "data/live/results/2026_27_gw??_results.csv",
-                "requested_games": games, "data": []}
+                "requested_games": games, **freshness, "data": []}
     seasons = sorted({"2025/26" if m[0] < "2026-07-01" else "2026/27" for m in matches}, reverse=True)
     wins = sum(m[1] > m[2] for m in matches)
     draws = sum(m[1] == m[2] for m in matches)
@@ -158,9 +190,12 @@ def _current_season_form(team: str, games: int):
             "PointsPrevious5": sum(3 if m[1] > m[2] else 1 if m[1] == m[2] else 0
                                    for m in matches[5:10]),
         })
+    current_used = sum(m[0] >= "2026-07-01" for m in matches)
     return {"type": "form_summary", "season": ", ".join(seasons),
             "source": "verified 2026/27 gameweek results snapshots and 2025/26 DuckDB team_match_stats",
-            "requested_games": games,
+            "requested_games": games, **freshness,
+            "current_season_matches_used": current_used,
+            "previous_season_matches_used": len(matches) - current_used,
             "data": [{**defensive_breakdown,
                       "VenueKnown": venue_known, "VenueSplit": venue_split,
                       "Played": len(matches), "Won": wins, "Drawn": draws,

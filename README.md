@@ -1,5 +1,10 @@
 # Football Copilot
 
+## V2 real-world question acceptance — 7 December 2026
+
+[40 realistic source-backed V2 questions evaluated](docs/v2/REALWORLD_ACCEPTANCE_2026-12-07.md): **40/40 expected behaviours observed**, comprising **34/40 fully answered** (85% of this specifically selected set) and **6/40 honestly unsupported** (15%). Test categories include 2026/27 recent form through GW14, trends and opponent context, historical seasons and H2H, multi-turn context switches and safety boundaries. A safe unsupported response is explicitly **not** credited as answered. The entire scored case list, expected routes, source-evidence checks and downloadable CI artifacts are linked in the retrospective. Existing headless production/private Streamlit tests and all frozen GW11/12/14/H03 safeguards passed. **Private/controlled V2 remains appropriate; hosted browser/Groq and unseen-user generalisation have not been measured.** The frozen prediction system, market-only external comparator and product default are unchanged. [PR #37](https://github.com/dhandan/football-copilot/pull/37).
+
+
 ## V2 current-season freshness and real Streamlit acceptance — 7 December 2026
 
 The V2 facts-first football conversation route reads verified, complete 2026/27 gameweek result CSVs, **including archived GW14**, for last-N form, attacking/defensive comparisons, venue splits and trends. [End-to-end GW14 acceptance tests](tests/test_v2_gw14_freshness_e2e.py) independently calculate Chelsea, Liverpool and both Manchester clubs' last ten games from source fixture files, then submit actual questions to the production and private-preview Streamlit chats. Answers now identify the **latest archived completed gameweek, last match date and verified result-snapshot timestamp** directly in user-visible prose, and explicitly say **not a live feed**. If last-N requires 2025/26 matches, their count is stated instead of implying all matches came from 2026/27. Historical 2023/24 comparisons remain season-isolated.

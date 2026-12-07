@@ -10,6 +10,8 @@ from __future__ import annotations
 from dataclasses import replace
 import re
 
+from agent.historical_verified_v2 import answer_full_season
+
 from agent.investigator_v2 import Investigator, parse_scope, requirements
 from scripts.audit_v2_investigator_answers import audit_answer
 
@@ -136,6 +138,39 @@ class ProductConversation:
             r"upcoming|next\s+(?:fixture|match|game)|"
             r"gameweek|gw\s*\d{1,2})\b",
             question, re.I))
+        # A completed historical season has its own strictly reconciled,
+        # read-only route. Distinguish explicit last-N questions from a full
+        # season or a season-specific venue/H2H request; never quietly turn
+        # last-N form into a complete season.
+        historical = bool(scope.season and scope.season != "2026/27")
+        explicit_window = bool(re.search(
+            r"\b(?:last|past|previous|those|these)\s+"
+            r"(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b",
+            question, re.I))
+        full_requested = bool(re.search(
+            r"\b(?:full|whole|entire|complete)\s+season\b|"
+            r"\bseason(?:al)?\s+(?:record|stats|statistics|comparison)\b",
+            question, re.I))
+        complete_season_route = bool(
+            historical and not non_form_intent and not scope.opposition
+            and not scope.trend and not explicit_window
+            and (full_requested or scope.games is None
+                 or scope.venues or scope.h2h))
+        if complete_season_route:
+            try:
+                output = answer_full_season(replace(scope,games=None))
+            except (ValueError, KeyError, TypeError, IndexError):
+                return {
+                    "answer": ("The complete historical season, venue or head-to-head "
+                               "records could not be fully reconciled against the "
+                               "Premier League database. No partial statistics or "
+                               "unsupported conclusions will be shown."),
+                    "evidence": [], "trace": ["historical_evidence_unavailable"],
+                    "complete": False, "route": "verified_historical_unavailable",
+                    "planner_requests": 0, "followups": [],
+                }
+            self.investigator.context[thread_id] = replace(scope,games=None)
+            return output
         # Historical form aggregation is verified for a *named season and
         # last-N window*. Historic venue splits, two-window trends, H2H
         # season filters and opponent-strength features require separate

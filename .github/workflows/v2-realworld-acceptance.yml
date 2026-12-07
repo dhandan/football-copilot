@@ -1,0 +1,32 @@
+name: V2 realistic 40-question source-led acceptance
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install release dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements-cloud.txt
+      - name: Execute all forty factual and conversational cases
+        env:
+          FOOTBALL_GROQ_ENABLED: '0'
+        run: python -m scripts.evaluate_v2_realworld_40
+      - name: Preserve scored questions, evidence excerpts and honest coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v2-40-question-acceptance
+          path: reports/v2_acceptance/v2_realworld_40.*
+          retention-days: 90

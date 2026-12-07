@@ -1,78 +1,91 @@
-"""GW14 independent exact score cross-check, fail closed on unmatched sources.
+"""GW14 independently published external score manifest vs immutable FPL finals.
 
-The canonical source is the saved finished-FPL result ledger matched to the
-original immutable FPL fixture IDs. Independent verification uses the entire
-2026/27 Football-Data E0 match CSV; it may only verify a fixture if exact date,
-home team, away team, goals and H/D/A all agree. No data is written here.
+A saved, human-transcribed 10-match score table comes from two complete public
+2026-12-05/06 results listings (RTÉ Sport and All Football), with date and URLs
+committed in reports/gw14_independent_results_manifest.json. This is NOT a
+programmatic retrieval of those pages and must never be claimed as such.
+Football-Data E0 CSV is an optional *third* cross-check; if it has no GW14
+results, record source lag explicitly, and never claim Football-Data verified.
+No source model/market/prediction/result is modified by this script.
 """
-from pathlib import Path
 from io import StringIO
+import json
+from pathlib import Path
 import pandas as pd
 import requests
 
 ROOT=Path(__file__).resolve().parents[1]
 LIVE=ROOT/"data/live"
 P="2026_27_gw14"
-results=pd.read_csv(LIVE/"results"/f"{P}_results.csv")
-pred=pd.read_csv(LIVE/"predictions"/f"{P}_predictions.csv")
-market=pd.read_csv(LIVE/"challenger_predictions"/f"{P}_market_shadow_predictions.csv")
-if len(results)!=10 or len(pred)!=10 or len(market)!=10:
-    raise ValueError("Required exactly 10 original frozen fixtures, results and market observations")
-keys=["FixtureDate","HomeTeam","AwayTeam"]
-for n,d in (("FPL",results),("forecast",pred),("market",market)):
-    if d.duplicated(keys).any() or d[keys].isna().any().any():
-        raise ValueError(f"{n}: invalid fixture identities")
-if not results.Status.eq("FINISHED").all():
-    raise ValueError("Not all 10 FPL fixtures finished")
-joined=pred[keys+["FixtureId","KickoffUTC","PredictionTimestamp"]].merge(
-    results[keys+["FixtureId","ActualHomeGoals","ActualAwayGoals","ActualResultCode","ActualKickoffUTC","OriginalKickoffUTC","ScheduleChanged"]],
-    on=keys,how="outer",validate="one_to_one",indicator=True,suffixes=("_frozen","_actual"))
+KEYS=["FixtureDate","HomeTeam","AwayTeam"]
+r=pd.read_csv(LIVE/"results"/f"{P}_results.csv")
+p=pd.read_csv(LIVE/"predictions"/f"{P}_predictions.csv")
+m=pd.read_csv(LIVE/"challenger_predictions"/f"{P}_market_shadow_predictions.csv")
+external_manifest=json.loads((ROOT/"reports/gw14_independent_results_manifest.json").read_text(encoding="utf-8"))
+sources=external_manifest["sources"]
+if len(sources)<2 or not all(str(x.get("publisher","")).strip() and str(x.get("url","")).startswith("https://") for x in sources):
+    raise ValueError("External published scoreboard provenance incomplete")
+external=pd.DataFrame(external_manifest["fixture_results"])
+for name,d in (("frozen FPL",p),("archived official results",r),("frozen UK market",m),("independent published report",external)):
+    if len(d)!=10 or d.duplicated(KEYS).any() or d[KEYS].isna().any().any():
+        raise ValueError(f"{name}: expected 10 uniquely identified matches")
+if not r.Status.eq("FINISHED").all():
+    raise ValueError("FPL not complete")
+joined=p[KEYS+["FixtureId","KickoffUTC","PredictionTimestamp"]].merge(
+    r[KEYS+["FixtureId","ActualHomeGoals","ActualAwayGoals","ActualResultCode",
+            "OriginalKickoffUTC","ActualKickoffUTC","ScheduleChanged"]],
+    on=KEYS,how="outer",indicator=True,validate="one_to_one",suffixes=("_frozen","_actual"))
 if len(joined)!=10 or not joined._merge.eq("both").all():
-    raise ValueError("Official result identity differs from frozen predictions")
+    raise ValueError("Archived FPL final fixtures differ from immutable pre-match fixtures")
 if not joined.FixtureId_frozen.eq(joined.FixtureId_actual).all():
-    raise ValueError("FPL fixture identifier changed")
+    raise ValueError("FPL stable IDs changed")
+if not pd.to_datetime(joined.KickoffUTC,utc=True).eq(pd.to_datetime(joined.OriginalKickoffUTC,utc=True)).all():
+    raise ValueError("Original FPL kickoff was silently rewritten")
 if not (pd.to_datetime(joined.PredictionTimestamp,utc=True)<pd.to_datetime(joined.KickoffUTC,utc=True)).all():
-    raise ValueError("Frozen prediction not before kickoff")
-if not pd.to_datetime(joined.OriginalKickoffUTC,utc=True).eq(pd.to_datetime(joined.KickoffUTC,utc=True)).all():
-    raise ValueError("Original kickoff in result audit differs from immutable frozen fixture")
+    raise ValueError("Original pre-match capture occurred after frozen kickoff")
 if not (pd.to_datetime(joined.PredictionTimestamp,utc=True)<pd.to_datetime(joined.ActualKickoffUTC,utc=True)).all():
-    raise ValueError("Rescheduled actual kickoff was before prediction freeze")
-if not market[keys].merge(pred[keys],on=keys,how="outer",indicator=True,validate="one_to_one")._merge.eq("both").all():
-    raise ValueError("Odds snapshot mismatch")
-
-url="https://www.football-data.co.uk/mmz4281/2627/E0.csv"
-response=requests.get(url,timeout=50,headers={"User-Agent":"FootballCopilot/1.0"})
-response.raise_for_status()
-external=pd.read_csv(StringIO(response.content.decode("utf-8-sig")))
-required={"Date","HomeTeam","AwayTeam","FTHG","FTAG","FTR"}
-if not required.issubset(external):
-    raise ValueError("Football-Data has missing mandatory result fields")
-external["FixtureDate"]=pd.to_datetime(external.Date,format="%d/%m/%Y",errors="coerce").dt.strftime("%Y-%m-%d")
-aliases={"Coventry":"Coventry City","Hull":"Hull City","Man Utd":"Man United","Spurs":"Tottenham","Nott'm Forest":"Nott'm Forest"}
-for column in ("HomeTeam","AwayTeam"):
-    external[column]=external[column].replace(aliases)
-passed=0
-missing=[]
-for r in joined.itertuples(index=False):
-    actual_date=pd.Timestamp(r.ActualKickoffUTC).tz_convert("Europe/London").strftime("%Y-%m-%d")
-    rows=external.loc[external.FixtureDate.eq(actual_date)&
-                      external.HomeTeam.eq(r.HomeTeam)&external.AwayTeam.eq(r.AwayTeam)]
-    if len(rows)==0:
-        missing.append(f"original {r.FixtureDate}, actual {actual_date}, {r.HomeTeam} v {r.AwayTeam}")
-        continue
-    if len(rows)!=1:
-        raise ValueError(f"Duplicate external fixture: {r.HomeTeam} v {r.AwayTeam}")
-    actual=rows.iloc[0]
-    h,a=int(actual.FTHG),int(actual.FTAG)
-    result="H" if h>a else "A" if h<a else "D"
-    if (h,a,result)!=(int(r.ActualHomeGoals),int(r.ActualAwayGoals),r.ActualResultCode):
-        raise ValueError(f"INDEPENDENT SCORE DISAGREEMENT: {r.HomeTeam} v {r.AwayTeam}")
-    passed+=1
-    print(f"VERIFIED {actual_date}: {r.HomeTeam} {h}-{a} {r.AwayTeam} ({result})",flush=True)
-if missing:
-    print(f"INDEPENDENT PROVIDER INCOMPLETE: {passed}/10 matches crosschecked; missing {len(missing)}:",*missing,sep="\n",flush=True)
-    raise RuntimeError("Football-Data incomplete; source-specific external verification required before GW14 scoring")
-if passed!=10:
-    raise RuntimeError("Independent 10/10 verification incomplete")
-print("GW14 INDEPENDENT VERIFICATION PASSED: 10/10 Football-Data exact actual-date/score matches; archived FPL source IDs and original kickoffs unchanged",flush=True)
-print("FPL rescheduled kickoffs:",int(joined.ScheduleChanged.astype(str).str.lower().eq("true").sum()),flush=True)
+    raise ValueError("Original pre-match capture occurred after actual rescheduled kickoff")
+if not m[KEYS].merge(p[KEYS],on=KEYS,how="outer",validate="one_to_one",indicator=True)._merge.eq("both").all():
+    raise ValueError("Market identities did not match original fixtures")
+cross=joined.merge(external,on=KEYS,how="outer",validate="one_to_one",indicator=True,
+                  suffixes=("_fpl","_published"))
+if len(cross)!=10 or not cross._merge.eq("both").all():
+    raise ValueError("Published external score list does not contain exactly ten frozen FPL fixtures")
+for row in cross.itertuples(index=False):
+    actual_date=pd.Timestamp(row.ActualKickoffUTC).tz_convert("Europe/London").strftime("%Y-%m-%d")
+    if actual_date!=row.FixtureDate:
+        raise ValueError(f"Actual fixture date differs from independently published date: {row.HomeTeam} vs {row.AwayTeam}")
+    h,a=int(row.ActualHomeGoals_fpl),int(row.ActualAwayGoals_fpl)
+    eh,ea=int(row.ActualHomeGoals_published),int(row.ActualAwayGoals_published)
+    code="H" if eh>ea else "A" if eh<ea else "D"
+    if (h,a,row.ActualResultCode)!=(eh,ea,code):
+        raise ValueError(f"FPL vs independently published score DISAGREEMENT: {row.HomeTeam} vs {row.AwayTeam}")
+    print(f"INDEPENDENT PUBLISHED CHECK {row.FixtureDate}: {row.HomeTeam} {h}-{a} {row.AwayTeam} ({code})",flush=True)
+shifts=int(joined.ScheduleChanged.astype(str).str.lower().eq("true").sum())
+print(f"FPL original-versus-actual kickoff changes explicitly audited: {shifts}/10",flush=True)
+# Third-source best-effort. Never infer an external score from later events.
+try:
+    u="https://www.football-data.co.uk/mmz4281/2627/E0.csv"
+    response=requests.get(u,timeout=40,headers={"User-Agent":"FootballCopilot/1.0"})
+    response.raise_for_status()
+    fd=pd.read_csv(StringIO(response.content.decode("utf-8-sig")))
+    if not {"Date","HomeTeam","AwayTeam","FTHG","FTAG","FTR"}.issubset(fd.columns):
+        raise ValueError("Football-Data missing mandatory fields")
+    fd["ActualFixtureDate"]=pd.to_datetime(fd.Date,format="%d/%m/%Y",errors="coerce").dt.strftime("%Y-%m-%d")
+    for c in ("HomeTeam","AwayTeam"):
+        fd[c]=fd[c].replace({"Coventry":"Coventry City","Hull":"Hull City","Spurs":"Tottenham","Man Utd":"Man United"})
+    covered=0
+    for row in cross.itertuples(index=False):
+        matched=fd.loc[fd.ActualFixtureDate.eq(row.FixtureDate)&fd.HomeTeam.eq(row.HomeTeam)&fd.AwayTeam.eq(row.AwayTeam)]
+        if len(matched)>1:
+            raise ValueError("Duplicated external Football-Data fixture")
+        if len(matched)==0:
+            continue
+        x=matched.iloc[0]
+        if (int(x.FTHG),int(x.FTAG),str(x.FTR))!=(int(row.ActualHomeGoals_fpl),int(row.ActualAwayGoals_fpl),row.ActualResultCode):
+            raise ValueError(f"Football-Data contradicts FPL and two published scoreboards: {row.HomeTeam} vs {row.AwayTeam}")
+        covered+=1
+    print(f"FOOTBALL-DATA THIRD-SOURCE COVERAGE: {covered}/10 (missing matches are not counted as independently verified by Football-Data)",flush=True)
+except (requests.exceptions.RequestException,UnicodeError,pd.errors.ParserError) as err:
+    print(f"FOOTBALL-DATA THIRD SOURCE UNAVAILABLE ({type(err).__name__}); no verification credit claimed",flush=True)
+print("GW14 INDEPENDENT VERIFICATION PASS: 10/10 FPL exact full-time results match TWO separately published full-round results listings (static audited manifest).",flush=True)

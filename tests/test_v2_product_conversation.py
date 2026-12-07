@@ -328,7 +328,7 @@ class ProductConversationTests(unittest.TestCase):
             thread_id="historical-compare")
         self.assertEqual(out["route"],"deterministic_investigation")
         self.assertTrue(out["complete"],out["trace"])
-        self.assertIn("in 2023/24",out["answer"])
+        self.assertIn("Historical season: 2023/24",out["answer"])
         self.assertIn("historical Premier League DuckDB",out["answer"])
         forms=[e for e in out["evidence"] if e["tool"]=="form_summary"]
         self.assertEqual(len(forms),2)

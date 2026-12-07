@@ -1,5 +1,16 @@
 # Football Copilot Model Card
 
+## GW14 complete retrospective — 7 December 2026
+
+[Independent published-result and FPL-audited 10-match GW14 retrospective](docs/gameweeks/GW14.md) is saved with [full provenance](reports/gw14_independent_results_manifest.json), explicit **0/10 Football-Data external CSV coverage**, and immutable original/actual kickoff timestamps including Man United–Coventry rescheduled **15:00 → 16:35 GMT** on Saturday 5 December. Both actual and original kickoffs follow original 4 Dec 09:53 GMT freeze.
+
+**GW14:** Model 2 **1/10 (10%)**, market-only **2/10 (20%)**, fixed 40/60 **2/10 (20%)**, adaptive **2/10 (20%)**. Market-only best GW14 Log Loss **1.25228** / Brier **0.76452**. Five actual draws and no model selected a modal 1X2 draw. Model 2 achieved two modal **1–1 exact scores** but **neither was a correct 1X2 selection**. The three pre-registered Model 2 versus market outcome disagreements scored Model 2 **0/3**, market **1/3**.
+
+**Prospective GW6–GW14 (90 identical fixtures):** Model 2 **38/90 = 42.22%**, market-only **42/90 = 46.67%**, fixed 40/60 **42/90 = 46.67%**; 26 actual draws, zero argmax predicted draws. Adaptive-only GW8–GW14 (70 fixtures): adaptive **31/70 = 44.29%**, market-only **31/70**, fixed **31/70**, Model 2 **30/70**. [Full comparable Log Loss/Brier](data/live/evaluations/2026_27_gw06_gw14_comparable_summary.csv) · [GW14 metrics](data/live/evaluations/2026_27_gw14_four_way_summary.csv). Original historical benchmark **594/1,100 (54%)** and stretch hurdle **616/1,100 (56%)** remain separate.
+
+**Governance:** Model 2 original in-house benchmark, fixed 40/60 provisional primary, adaptive shadow challenger; **market-only external comparator only** per programme decision. Do not promote market-only, modify weights, force draws or retrain after this ten-match result. H03 final NO-GO and 2026/27 pre-match freeze immutability stand. Prioritise V2 conversational analytics product reliability and mandatory weekly retrospective. [Successful scoring run](https://github.com/dhandan/football-copilot/actions/runs/47884076463).
+
+
 ## GW14 unchanged model roles and official pre-match capture — 4 December 2026
 
 [GW14 release journal](docs/gameweeks/GW14.md) records the official frozen ten-match 2026/27 pre-match release at **Friday 4 December 09:53 GMT**, with **26.61h** to the first kickoff Saturday 5 December 12:30 GMT and **all 10/10 meeting T−24**; UK live h2h odds covered **19–20 bookmakers/fixture**. This is one timestamped live sample, not necessarily market opening prices. Forecasts were frozen before any kickoff, remain immutable, and are **not yet scored**. [Official successful workflow](https://github.com/dhandan/football-copilot/actions/runs/47310633162).

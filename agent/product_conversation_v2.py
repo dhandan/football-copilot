@@ -117,6 +117,31 @@ def general_comparison_lead(question: str, scope, evidence: list[dict]) -> str |
             "This compares observed results, not underlying causes.")
 
 
+def verified_form_freshness(evidence: list[dict]) -> dict | None:
+    """Attach exactly the source snapshot metadata behind the answer."""
+    forms = [e["result"] for e in evidence
+             if e.get("tool") == "form_summary" and "result" in e
+             and e["result"].get("latest_completed_gameweek") is not None]
+    if not forms:
+        return None
+    identifiers = {(r["latest_completed_gameweek"], r["result_snapshot_as_of_utc"],
+                    r["latest_result_date"]) for r in forms}
+    if len(identifiers) != 1:
+        return None
+    gw, as_of, last_date = identifiers.pop()
+    if not all(isinstance(r.get("verified_completed_gameweeks"),list) and
+               gw in r["verified_completed_gameweeks"] for r in forms):
+        return None
+    return {"latest_completed_gameweek": gw,
+            "snapshot_as_of_utc": as_of,
+            "latest_result_date": last_date,
+            "season": "2026/27",
+            "cross_season_matches": sum(int(r.get("previous_season_matches_used",0))
+                                        for r in forms),
+            "form_rows": len(forms),
+            "source": "archived 2026/27 completed-result CSVs"}
+
+
 class ProductConversation:
     """A single session with deterministic investigation and legacy fallback."""
 
@@ -217,12 +242,30 @@ class ProductConversation:
                 if result["answer"].startswith(title):
                     result["answer"] = result["answer"].replace(
                         title, title + f"**Historical season: {scope.season}.**\n\n", 1)
+            freshness = (verified_form_freshness(evidence)
+                         if result["complete"] and (scope.season is None or scope.season=="2026/27")
+                         else None)
+            if freshness and result["answer"].startswith("### Answer\n"):
+                # Verified metadata, not a guessed 'live now' claim. Place
+                # above the numeric answer, outside Streamlit's source expander.
+                intro = ("**Latest archived completed gameweek: GW"
+                         f"{freshness['latest_completed_gameweek']} (2026/27).** "
+                         f"Last match date: {freshness['latest_result_date']}. "
+                         f"Snapshot captured: {freshness['snapshot_as_of_utc']}. "
+                         "This is repository data, **not a live feed**.")
+                if freshness["cross_season_matches"]:
+                    intro += (" The requested form windows include "
+                              f"{freshness['cross_season_matches']} matches from 2025/26 "
+                              "across the teams shown.")
+                result["answer"] = result["answer"].replace(
+                    "### Answer\n", "### Answer\n" + intro + "\n\n", 1)
             followups = suggested_followups(scope) if result["complete"] else []
             if scope.season and scope.season != "2026/27":
                 followups = [q.rstrip(".") + f" in {scope.season}."
                              for q in followups]
             return {**result, "route": "deterministic_investigation",
-                    "planner_requests": 0, "followups": followups}
+                    "planner_requests": 0, "followups": followups,
+                    "freshness": freshness}
         if self.legacy is None:
             return {
                 "answer": ("That question isn't currently supported by the "

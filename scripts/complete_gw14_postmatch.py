@@ -190,7 +190,7 @@ def update_tracker(rows):
     existing=pd.read_csv(path)
     if existing.Gameweek.duplicated().any():
         raise ValueError("Existing season tracker has duplicate weeks")
-    for gw in (13,):
+    for gw in (14,):
         if gw in existing.Gameweek.values:
             raise ValueError(f"GW{gw} season tracker already recorded, refuse overwrite")
     newer=pd.concat([existing,rows[existing.columns]],ignore_index=True).sort_values("Gameweek")

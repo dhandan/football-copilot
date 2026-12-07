@@ -1,5 +1,10 @@
 # Football Copilot
 
+## V2 historical-season comparisons — 7 December 2026
+
+[Season-scoped V2 form comparisons](docs/V2_LANGGRAPH_STATUS.md) now use the existing read-only Premier League DuckDB statistics, not current-season snapshots, when a user explicitly asks, for example, `Compare Arsenal and Liverpool's goals scored over their last ten matches in 2023/24`. A short follow-up such as `What about Chelsea?` retains the **2023/24 season and ten-match window**; `in 2024/25` explicitly switches season and `in the current season` resets to the actual completed 2026/27 results. Historical source and season appear in the answer, with the existing independent verification guard. The bounded route intentionally leaves season-filtered H2H, historical home/away splits and full-season tables to existing legacy capabilities rather than inventing them. No changes to frozen forecasts, prediction modelling or product default. [PR #34](https://github.com/dhandan/football-copilot/pull/34).
+
+
 ## V2 conversational continuity fix — 7 December 2026
 
 [Football Insight Copilot V2 now keeps genuine follow-up context](docs/V2_LANGGRAPH_STATUS.md): ask for Arsenal's last seven matches, then `What about Chelsea?` and the same seven-match window and attacking/defensive focus carry across **without carrying Arsenal's data into Chelsea's answer**. `And Liverpool?` works as an abbreviated team switch. Explicit new windows/focus override prior settings; new unrelated questions and other conversations cannot borrow the previous team's scope. Explicit prior-season and future-prediction requests use the existing legacy V2 route instead of being falsely answered with current-season form. Existing Python/DuckDB evidence and independent answer audit remain sources of football facts; no LLM is trusted to invent numbers. Eight scenario regressions accompany [PR #33](https://github.com/dhandan/football-copilot/pull/33) and the [successful V2 tests](https://github.com/dhandan/football-copilot/actions/runs/47886182171). No model or market benchmark changes; app default remains untouched.

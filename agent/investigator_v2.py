@@ -73,7 +73,14 @@ def _teams(question: str) -> tuple[str, ...]:
                                       v2.TEAM_ALIASES.get(label.lower(), label))
             mentions.append((match.start(), -len(label), canonical))
     seen = []
-    for _, _, team in sorted(mentions):
+    spans = []
+    for start, negative_length, team in sorted(mentions):
+        # Longest exact club name wins at an overlapping position. Without
+        # this, "Hull City" can be double-counted as "Hull" and "Hull City"
+        # or one ignored; both outcomes invalidate a factual comparison.
+        if any(left <= start < right for left, right in spans):
+            continue
+        spans.append((start, start-negative_length))
         if team not in seen:
             seen.append(team)
     return tuple(seen)

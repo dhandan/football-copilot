@@ -174,6 +174,14 @@ class ProductConversation:
                     if result["answer"].startswith("### Answer\n") and marker in result["answer"]:
                         result["answer"] = ("### Answer\n" + general + "\n\n" + marker
                                             + result["answer"].split(marker, 1)[1])
+            if result["complete"] and scope.season and scope.season != "2026/27":
+                # The final view must identify the requested historical season
+                # conspicuously, not only in the tool citation at the bottom.
+                # The underlying numerical answer has already been audited.
+                title = "### Answer\n"
+                if result["answer"].startswith(title):
+                    result["answer"] = result["answer"].replace(
+                        title, title + f"**Historical season: {scope.season}.**\n\n", 1)
             followups = suggested_followups(scope) if result["complete"] else []
             if scope.season and scope.season != "2026/27":
                 followups = [q.rstrip(".") + f" in {scope.season}."

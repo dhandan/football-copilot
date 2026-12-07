@@ -25,7 +25,7 @@ for n,d in (("FPL",results),("forecast",pred),("market",market)):
 if not results.Status.eq("FINISHED").all():
     raise ValueError("Not all 10 FPL fixtures finished")
 joined=pred[keys+["FixtureId","KickoffUTC","PredictionTimestamp"]].merge(
-    results[keys+["FixtureId","ActualHomeGoals","ActualAwayGoals","ActualResultCode"]],
+    results[keys+["FixtureId","ActualHomeGoals","ActualAwayGoals","ActualResultCode","ActualKickoffUTC","OriginalKickoffUTC","ScheduleChanged"]],
     on=keys,how="outer",validate="one_to_one",indicator=True,suffixes=("_frozen","_actual"))
 if len(joined)!=10 or not joined._merge.eq("both").all():
     raise ValueError("Official result identity differs from frozen predictions")
@@ -33,6 +33,10 @@ if not joined.FixtureId_frozen.eq(joined.FixtureId_actual).all():
     raise ValueError("FPL fixture identifier changed")
 if not (pd.to_datetime(joined.PredictionTimestamp,utc=True)<pd.to_datetime(joined.KickoffUTC,utc=True)).all():
     raise ValueError("Frozen prediction not before kickoff")
+if not pd.to_datetime(joined.OriginalKickoffUTC,utc=True).eq(pd.to_datetime(joined.KickoffUTC,utc=True)).all():
+    raise ValueError("Original kickoff in result audit differs from immutable frozen fixture")
+if not (pd.to_datetime(joined.PredictionTimestamp,utc=True)<pd.to_datetime(joined.ActualKickoffUTC,utc=True)).all():
+    raise ValueError("Rescheduled actual kickoff was before prediction freeze")
 if not market[keys].merge(pred[keys],on=keys,how="outer",indicator=True,validate="one_to_one")._merge.eq("both").all():
     raise ValueError("Odds snapshot mismatch")
 
@@ -50,10 +54,11 @@ for column in ("HomeTeam","AwayTeam"):
 passed=0
 missing=[]
 for r in joined.itertuples(index=False):
-    rows=external.loc[external.FixtureDate.eq(r.FixtureDate)&
+    actual_date=pd.Timestamp(r.ActualKickoffUTC).tz_convert("Europe/London").strftime("%Y-%m-%d")
+    rows=external.loc[external.FixtureDate.eq(actual_date)&
                       external.HomeTeam.eq(r.HomeTeam)&external.AwayTeam.eq(r.AwayTeam)]
     if len(rows)==0:
-        missing.append(f"{r.FixtureDate} {r.HomeTeam} v {r.AwayTeam}")
+        missing.append(f"original {r.FixtureDate}, actual {actual_date}, {r.HomeTeam} v {r.AwayTeam}")
         continue
     if len(rows)!=1:
         raise ValueError(f"Duplicate external fixture: {r.HomeTeam} v {r.AwayTeam}")
@@ -63,10 +68,11 @@ for r in joined.itertuples(index=False):
     if (h,a,result)!=(int(r.ActualHomeGoals),int(r.ActualAwayGoals),r.ActualResultCode):
         raise ValueError(f"INDEPENDENT SCORE DISAGREEMENT: {r.HomeTeam} v {r.AwayTeam}")
     passed+=1
-    print(f"VERIFIED {r.FixtureDate}: {r.HomeTeam} {h}-{a} {r.AwayTeam} ({result})",flush=True)
+    print(f"VERIFIED {actual_date}: {r.HomeTeam} {h}-{a} {r.AwayTeam} ({result})",flush=True)
 if missing:
     print(f"INDEPENDENT PROVIDER INCOMPLETE: {passed}/10 matches crosschecked; missing {len(missing)}:",*missing,sep="\n",flush=True)
     raise RuntimeError("Football-Data incomplete; source-specific external verification required before GW14 scoring")
 if passed!=10:
     raise RuntimeError("Independent 10/10 verification incomplete")
-print("GW14 INDEPENDENT VERIFICATION PASSED: 10/10 Football-Data exact fixture/date/score matches; archived FPL source IDs unchanged",flush=True)
+print("GW14 INDEPENDENT VERIFICATION PASSED: 10/10 Football-Data exact actual-date/score matches; archived FPL source IDs and original kickoffs unchanged",flush=True)
+print("FPL rescheduled kickoffs:",int(joined.ScheduleChanged.astype(str).str.lower().eq("true").sum()),flush=True)

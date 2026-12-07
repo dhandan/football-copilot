@@ -59,7 +59,12 @@ def _teams(question: str) -> tuple[str, ...]:
     alternate = {"Nottingham Forest": "Nott'm Forest",
                  "Manchester City": "Man City",
                  "Manchester United": "Man United",
-                 "Tottenham Hotspur": "Tottenham"}
+                 "Tottenham Hotspur": "Tottenham",
+                 # Current-season club labels may not occur in the historical
+                 # catalogue. Recognise them explicitly so no requested team
+                 # can silently disappear from a season-scoped comparison.
+                 "Hull City": "Hull City",
+                 "Coventry City": "Coventry City"}
     for label in list(catalog) + list(alternate):
         for match in re.finditer(
             r"(?<!\w)" + re.escape(label) + r"(?!\w)", question, re.I

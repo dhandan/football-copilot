@@ -222,5 +222,96 @@ class ProductConversationTests(unittest.TestCase):
         self.assertEqual(out["answer"], "Legacy verified response")
 
 
+    def test_short_team_switch_retains_prior_window_not_prior_team(self):
+        """Real multi-turn issue: 'What about Chelsea?' reuses seven games."""
+        first=self.chat.ask("How has Arsenal scored over its last seven matches?",
+                            thread_id="team-change")
+        self.assertTrue(first["complete"],first["trace"])
+        out=self.chat.ask("What about Chelsea?",thread_id="team-change")
+        self.assertEqual(out["route"],"deterministic_investigation")
+        self.assertTrue(out["complete"],out["trace"])
+        self.assertEqual(out["planner_requests"],0)
+        calls=[e["arguments"] for e in out["evidence"] if e["tool"]=="form_summary"]
+        self.assertEqual(calls,[{"team":"Chelsea","games":7}])
+        self.assertIn("Chelsea",out["answer"])
+        self.assertNotIn("| Arsenal |",out["answer"])
+        self.assertEqual(self.chat.investigator.context["team-change"].focus,"attack")
+
+    def test_elliptical_and_team_switch_inherits_context(self):
+        self.chat.ask("How has Arsenal scored in its last ten games?",
+                      thread_id="and-team")
+        out=self.chat.ask("And Liverpool?",thread_id="and-team")
+        self.assertTrue(out["complete"],out["trace"])
+        self.assertEqual(
+            [e["arguments"] for e in out["evidence"] if e["tool"]=="form_summary"],
+            [{"team":"Liverpool","games":10}])
+        self.assertEqual(self.chat.investigator.context["and-team"].focus,"attack")
+
+    def test_two_new_teams_replaces_previous_pair_without_silent_merge(self):
+        self.chat.ask("Compare Arsenal and Chelsea's last seven matches",
+                      thread_id="pair-replace")
+        out=self.chat.ask("What about Brighton and Brentford?",
+                          thread_id="pair-replace")
+        self.assertTrue(out["complete"],out["trace"])
+        self.assertEqual(
+            [e["arguments"]["team"] for e in out["evidence"]
+             if e["tool"]=="form_summary"],["Brighton","Brentford"])
+        self.assertTrue(all(e["arguments"]["games"]==7 for e in out["evidence"]
+                            if e["tool"]=="form_summary"))
+        self.assertNotIn("| Arsenal |",out["answer"])
+
+    def test_explicit_new_window_overrides_previous_and_focus(self):
+        self.chat.ask("How has Arsenal scored over its last 10 matches?",
+                      thread_id="explicit-change")
+        out=self.chat.ask("What about Chelsea's defending over their last 5 matches?",
+                          thread_id="explicit-change")
+        self.assertTrue(out["complete"],out["trace"])
+        self.assertEqual(
+            [e["arguments"] for e in out["evidence"] if e["tool"]=="form_summary"],
+            [{"team":"Chelsea","games":5}])
+        self.assertEqual(self.chat.investigator.context["explicit-change"].focus,"defence")
+
+    def test_unrelated_new_named_team_does_not_inherit_old_window(self):
+        self.chat.ask("Compare Arsenal and Chelsea's last seven matches",
+                      thread_id="fresh-question")
+        out=self.chat.ask("Tell me about Liverpool",thread_id="fresh-question")
+        self.assertEqual(out["route"],"unsupported")
+        self.assertFalse(out["complete"])
+        self.assertEqual(self.chat.investigator.context["fresh-question"].teams,
+                         ("Arsenal","Chelsea"))
+
+    def test_future_prediction_followup_not_hijacked_as_historic_form(self):
+        self.chat.ask("How has Arsenal scored over their last ten matches?",
+                      thread_id="future-followup")
+        out=self.chat.ask("What about Chelsea's next match prediction?",
+                          thread_id="future-followup")
+        self.assertEqual(out["route"],"unsupported")
+        self.assertFalse(out["complete"])
+        self.assertFalse(out["evidence"])
+
+    def test_explicit_historical_season_not_silently_answered_as_current(self):
+        self.chat.ask("Compare Arsenal and Chelsea over their last ten matches",
+                      thread_id="season-switch")
+        out=self.chat.ask("What about Liverpool in 2023/24?",
+                          thread_id="season-switch")
+        self.assertEqual(out["route"],"unsupported")
+        self.assertFalse(out["complete"])
+        self.assertFalse(out["evidence"])
+
+    def test_historical_and_prediction_routes_still_delegate_to_legacy(self):
+        class Legacy:
+            def ask(self,question,thread_id):
+                return {"answer":"Legacy evidence route","trace":["legacy"],
+                        "evidence":[]}
+        chat=ProductConversation(legacy=Legacy())
+        chat.ask("How has Arsenal scored over its last ten matches?",
+                 thread_id="legacy-switch")
+        for question in ("What about Chelsea in 2023/24?",
+                         "What about Chelsea's next match?"):
+            out=chat.ask(question,thread_id="legacy-switch")
+            self.assertEqual(out["route"],"legacy_v2")
+            self.assertEqual(out["answer"],"Legacy evidence route")
+
+
 if __name__ == "__main__":
     unittest.main()

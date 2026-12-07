@@ -8,6 +8,7 @@ explicitly configured provider is available. This is NOT production promotion.
 from __future__ import annotations
 
 from dataclasses import replace
+import re
 
 from agent.investigator_v2 import Investigator, parse_scope, requirements
 from scripts.audit_v2_investigator_answers import audit_answer
@@ -126,8 +127,17 @@ class ProductConversation:
         scope = parse_scope(question, previous)
         # Never hijack prediction/H07/performance enquiries.  They belong to
         # the original V2 experience, which remains unchanged.
-        eligible = bool(requirements(scope)) and (
-            scope.games is not None or scope.h2h)
+        # An explicitly historical season or future/prediction question must
+        # NOT be answered using the live recent-form window, even when a
+        # previous turn had a last-N scope. Delegate to the existing V2 route.
+        non_form_intent = bool(re.search(
+            r"\b(?:predict(?:ion|ed|s)?|forecast(?:s)?|odds|betting|"
+            r"upcoming|next\s+(?:fixture|match|game)|"
+            r"gameweek|gw\s*\d{1,2})\b|"
+            r"\b20\d{2}\s*[/\-]\s*\d{2,4}\b",
+            question, re.I))
+        eligible = (not non_form_intent and bool(requirements(scope))
+                    and (scope.games is not None or scope.h2h))
         if eligible:
             self.planner.configure(scope)
             result = self.investigator.ask(question, thread_id=thread_id)

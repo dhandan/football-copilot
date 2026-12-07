@@ -3738,7 +3738,7 @@ if prompt:
                     result = st.session_state.product_v2_conversation.ask(
                         prompt, thread_id="production_v2"
                     )
-                    if result.get("route") == "deterministic_investigation" and result.get("complete"):
+                    if result.get("route") in ("deterministic_investigation", "verified_full_season") and result.get("complete"):
                         answer, ui_results = result["answer"], []
                         v2_verified = True
                         v2_followups = result.get("followups", [])
@@ -3747,7 +3747,7 @@ if prompt:
                             "tool": item["tool"],
                             "arguments": item["arguments"],
                         } for item in result.get("evidence", []) if "result" in item]
-                    elif result.get("route") == "verified_data_rejected":
+                    elif result.get("route") in ("verified_data_rejected", "verified_historical_unavailable"):
                         answer, ui_results, debug_info = result["answer"], [], []
                     else:
                         answer, ui_results, debug_info = run_agent(

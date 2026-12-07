@@ -1,5 +1,12 @@
 # Football Copilot
 
+## V2 current-season freshness and real Streamlit acceptance — 7 December 2026
+
+The V2 facts-first football conversation route reads verified, complete 2026/27 gameweek result CSVs, **including archived GW14**, for last-N form, attacking/defensive comparisons, venue splits and trends. [End-to-end GW14 acceptance tests](tests/test_v2_gw14_freshness_e2e.py) independently calculate Chelsea, Liverpool and both Manchester clubs' last ten games from source fixture files, then submit actual questions to the production and private-preview Streamlit chats. Answers now identify the **latest archived completed gameweek, last match date and verified result-snapshot timestamp** directly in user-visible prose, and explicitly say **not a live feed**. If last-N requires 2025/26 matches, their count is stated instead of implying all matches came from 2026/27. Historical 2023/24 comparisons remain season-isolated.
+
+A source audit found that GW10 has an incomplete `ResultTimestamp` cell despite finished valid football results. The update prevents this metadata gap from silently deleting verified matches from current form; missing timestamp values are not invented. A stale source remains stale until the next actual completed GW is ingested. No predictive model, market-only benchmark role, frozen forecast, historical DuckDB record or Streamlit default was changed. [PR #36](https://github.com/dhandan/football-copilot/pull/36).
+
+
 ## V2 full historical-season analysis — 7 December 2026
 
 Football Insight Copilot V2 supports [fully reconciled historical Premier League comparisons](docs/V2_LANGGRAPH_STATUS.md): ask `Compare Arsenal and Liverpool across the whole 2023/24 season`, `How did they perform at home and away?`, or `What was their head-to-head in 2023/24?`. Deterministic, read-only DuckDB tools reconcile a 20-club/38-match completed league season, the individual teams' full-season records, both 19-match venue splits and two reciprocal H2H fixtures before showing exact point/goal/venue/meeting tables. Natural follow-ups retain the season and teams. Missing or incomplete evidence fails closed. Explicit last-N requests remain last-N; no silently mixed seasons, invented data, or new model calculations. [PR #35](https://github.com/dhandan/football-copilot/pull/35) · [V2 tracked delivery](https://github.com/dhandan/football-copilot/issues/11). Forecasts/model governance and app default unchanged.

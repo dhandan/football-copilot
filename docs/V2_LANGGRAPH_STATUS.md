@@ -204,3 +204,14 @@ User's rerun improved to **12/13 live PASS**, mean **11.42 s**, maximum **40.49 
 
 **Verification:** `tests/test_v2_full_season_verified.py` exercises the real historical DuckDB database for complete 2023/24 team comparison, venue/season arithmetic, reciprocal H2H, contextual follow-ups, unsupported and corrupt source records, and cross-thread isolation. Existing historical last-N, V2 form, old app and GW11–GW14/H03 regressions are mandatory. No live remote-LLM benchmark is claimed. **Issue #11 remains open** for end-to-end usability and other historical scope extensions.
 
+
+## Current 2026/27 gameweek provenance and Streamlit end-to-end acceptance — 7 December 2026
+
+[PR #36](https://github.com/dhandan/football-copilot/pull/36) validates the **full current-season path**: archived original FPL full-time result snapshots `data/live/results/2026_27_gw??_results.csv` → read-only `agent.football_tools._current_season_form` → fact-audited `ProductConversation` → **production Streamlit** `app/streamlit_app.py` and private opt-in `app/v2_groq_preview.py`. Tests calculate the last-ten matches *independently* from all archived exact FPL scores and compare Played/GoalsFor/GoalsAgainst/Points with V2 deterministic output, including the final GW14 result, for Chelsea, Liverpool and both Manchester clubs. They also exercise a real team-change follow-up and a 2023/24 historical-season isolation check.
+
+**User-facing freshness:** For verified current-season form answers, the visible answer states latest completed gameweek (currently **GW14**), source fixture date (latest **2026-12-06**) and **actual latest result-snapshot capture timestamp** (**2026-12-07T17:53:45+00:00**) taken from `ResultTimestamp`, along with **"not a live feed"**. The source is repository state, not a fresh API query at chat time. If a last-N window spans 2025/26, disclose the number of historical matches used. Historical named-season output never inherits current-season GW metadata.
+
+**Source schema issue discovered:** one GW10 capture timestamp cell is missing, even though the GW10 game records are complete and verified. Do *not* drop a valid finished match as a side effect of absent capture metadata. Latest GW is only inferred from fully completed, ten-fixture, properly indexed snapshot files; never fabricate a missing capture time. The original football results and frozen model files are immutable.
+
+**Release boundary:** Real Streamlit `AppTest` acceptance and production-route regression make a grounded code-level end-to-end check, **not** a live hosted Codespaces browser, not automatic continuous event ingestion and not 100% language understanding. The next week requires the official post-match results and source integrity checklist before fresh claims advance to GW15. Model 2, fixed 40/60, adaptive shadow and market-only external comparator unchanged.
+

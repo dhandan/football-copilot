@@ -245,7 +245,7 @@ class ProductConversation:
             freshness = (verified_form_freshness(evidence)
                          if result["complete"] and (scope.season is None or scope.season=="2026/27")
                          else None)
-            if freshness and result["answer"].startswith("### Answer\n"):
+            if freshness:
                 # Verified metadata, not a guessed 'live now' claim. Place
                 # above the numeric answer, outside Streamlit's source expander.
                 intro = ("**Latest archived completed gameweek: GW"
@@ -257,8 +257,15 @@ class ProductConversation:
                     intro += (" The requested form windows include "
                               f"{freshness['cross_season_matches']} matches from 2025/26 "
                               "across the teams shown.")
-                result["answer"] = result["answer"].replace(
-                    "### Answer\n", "### Answer\n" + intro + "\n\n", 1)
+                marker = "### Verified football evidence"
+                if marker in result["answer"]:
+                    # Keep the established audited numeric lead intact.
+                    # Show freshness just before evidence is collapsed by the
+                    # Streamlit UI, even for single-team answers with no lead.
+                    result["answer"] = result["answer"].replace(
+                        marker, intro + "\n\n" + marker, 1)
+                else:
+                    result["answer"] += "\n\n" + intro
             followups = suggested_followups(scope) if result["complete"] else []
             if scope.season and scope.season != "2026/27":
                 followups = [q.rstrip(".") + f" in {scope.season}."

@@ -145,7 +145,7 @@ class ProductConversation:
         historical = bool(scope.season and scope.season != "2026/27")
         explicit_window = bool(re.search(
             r"\b(?:last|past|previous|those|these)\s+"
-            r"(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b",
+            r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b",
             question, re.I))
         full_requested = bool(re.search(
             r"\b(?:full|whole|entire|complete)\s+season\b|"

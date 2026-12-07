@@ -1,5 +1,10 @@
 # Football Copilot
 
+## V2 conversational continuity fix — 7 December 2026
+
+[Football Insight Copilot V2 now keeps genuine follow-up context](docs/V2_LANGGRAPH_STATUS.md): ask for Arsenal's last seven matches, then `What about Chelsea?` and the same seven-match window and attacking/defensive focus carry across **without carrying Arsenal's data into Chelsea's answer**. `And Liverpool?` works as an abbreviated team switch. Explicit new windows/focus override prior settings; new unrelated questions and other conversations cannot borrow the previous team's scope. Explicit prior-season and future-prediction requests use the existing legacy V2 route instead of being falsely answered with current-season form. Existing Python/DuckDB evidence and independent answer audit remain sources of football facts; no LLM is trusted to invent numbers. Eight scenario regressions accompany [PR #33](https://github.com/dhandan/football-copilot/pull/33) and the [successful V2 tests](https://github.com/dhandan/football-copilot/actions/runs/47886182171). No model or market benchmark changes; app default remains untouched.
+
+
 ## GW14 independently corroborated post-match evaluation — 7 December 2026
 
 [Full GW14 retrospective and ten finished match-by-match comparisons](docs/gameweeks/GW14.md): all ten original FPL scores matched two independently published full-round scoreboards ([RTÉ](https://www.rte.ie/sport/results/soccer/premier-league/36781/results/?page=1) and [All Football](https://m.dongqiudi.com/en/round/27502-14)), with the [provenance and 10-score external manifest](reports/gw14_independent_results_manifest.json) archived. Football-Data.co.uk E0 **did not yet list any GW14 fixture** at verification and is **not** claimed as a verifier. Man United–Coventry **FPL match #137** was rescheduled from **Sat 5 Dec 15:00 GMT to 16:35 GMT**; the recorded immutable original forecast was captured on Fri 4 Dec 09:53 GMT and precedes both times. No pre-match file was rewritten.

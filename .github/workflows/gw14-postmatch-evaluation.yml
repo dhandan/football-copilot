@@ -8,6 +8,7 @@ on:
       - 'scripts/score_gw14_four_way.py'
       - 'scripts/complete_gw14_postmatch.py'
       - 'scripts/verify_gw14_independent.py'
+      - 'scripts/fetch_gw14_results.py'
       - 'tests/test_gw14_scoring.py'
   workflow_dispatch:
 
@@ -49,7 +50,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_h03_final_diagnostic.py' -v
           python scripts/validate_project.py
       - name: Collect 10 FPL finals against frozen FPL IDs and kickoff/team identities
-        run: python scripts/fetch_gameweek_results.py --gameweek 14
+        run: python scripts/fetch_gw14_results.py --gameweek 14
       - name: Independently verify all ten full-time results with Football-Data
         run: python scripts/verify_gw14_independent.py
       - name: Score all four unaltered official GW14 probability vectors

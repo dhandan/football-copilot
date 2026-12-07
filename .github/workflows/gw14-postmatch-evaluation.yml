@@ -1,0 +1,115 @@
+name: GW14 post-match independently verified evaluation
+
+on:
+  push:
+    branches: [feature/gw14-2026-27-postmatch]
+    paths:
+      - '.github/workflows/gw14-postmatch-evaluation.yml'
+      - 'scripts/score_gw14_four_way.py'
+      - 'scripts/complete_gw14_postmatch.py'
+      - 'scripts/verify_gw14_independent.py'
+      - 'tests/test_gw14_scoring.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gw14-official-postmatch
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/gw14-2026-27-postmatch
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install prediction runtime
+        run: python -m pip install --disable-pip-version-check -r requirements-cloud.txt
+      - name: Guard write-once pre-match and post-match files
+        run: |
+          test -f data/live/predictions/2026_27_gw14_predictions.csv
+          test -f data/live/challenger_predictions/2026_27_gw14_market_shadow_predictions.csv
+          test -f data/live/challenger_predictions/2026_27_gw14_adaptive_confidence_v1.csv
+          test ! -e data/live/results/2026_27_gw14_results.csv
+          test ! -e data/live/evaluations/2026_27_gw14_four_way_summary.csv
+          test ! -e data/live/results/2026_27_gw14_results.csv
+          test ! -e data/live/evaluations/2026_27_gw06_gw14_comparable_summary.csv
+      - name: Run registered GW11 GW12 GW14 and production regression tests
+        run: |
+          python -m pip check
+          python -m unittest discover -s tests -p 'test_gw11_*.py' -v
+          python -m unittest discover -s tests -p 'test_gw12_*.py' -v
+          python -m unittest discover -s tests -p 'test_gw14_*.py' -v
+          python -m unittest discover -s tests -p 'test_h03_final_diagnostic.py' -v
+          python scripts/validate_project.py
+      - name: Collect 10 FPL finals against frozen FPL IDs and kickoff/team identities
+        run: python scripts/fetch_gameweek_results.py --gameweek 13
+      - name: Independently verify all ten full-time results with Football-Data
+        run: python scripts/verify_gw14_independent.py
+      - name: Score all four unaltered official GW14 probability vectors
+        run: python scripts/score_gw14_four_way.py --gameweek 13
+      - name: Build completed-week Model 2 app display evaluation
+        run: python scripts/evaluate_gameweek.py --gameweek 13
+      - name: Recompute GW6-GW14 same-fixture 90-match and GW8-GW14 70-match metrics
+        run: python scripts/complete_gw14_postmatch.py
+      - name: Cross-check 10 scores 40 model decisions 340 audit records and historical 70-match truth
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import pandas as pd
+          import numpy as np
+          root=Path('data/live')
+          results=pd.read_csv(root/'results/2026_27_gw14_results.csv')
+          model=pd.read_csv(root/'predictions/2026_27_gw14_predictions.csv')
+          scores=pd.read_csv(root/'evaluations/2026_27_gw14_four_way_fixture_scores.csv')
+          summary=pd.read_csv(root/'evaluations/2026_27_gw14_four_way_summary.csv')
+          cumul=pd.read_csv(root/'evaluations/2026_27_gw06_gw14_comparable_summary.csv')
+          rows=pd.read_csv(root/'evaluations/2026_27_gw06_gw14_comparable_fixture_scores.csv')
+          track=pd.read_csv(root/'evaluations/2026_27_season_performance.csv')
+          app=pd.read_csv(root/'evaluations/2026_27_gw14_evaluation.csv')
+          assert len(results)==len(model)==len(app)==10
+          assert len(scores)==40 and len(summary)==4 and summary.Matches.eq(10).all()
+          assert len(rows)==340 and len(track)==14
+          assert track.Gameweek.tolist()==list(range(1,15))
+          assert set(cumul.Window)=={'GW6-GW14','GW8-GW14'}
+          assert set(cumul.loc[cumul.Window.eq('GW6-GW14'),'Matches'])=={90}
+          assert set(cumul.loc[cumul.Window.eq('GW8-GW14'),'Matches'])=={70}
+          assert int(scores.Correct.sum())==int(summary.Correct.sum())
+          assert set(results.Status)=={'FINISHED'}
+          assert model.ActualResult.isna().all()
+          assert (pd.to_datetime(model.PredictionTimestamp,utc=True)<
+                  pd.to_datetime(model.KickoffUTC,utc=True)).all()
+          for metric, col in [('LogLoss','LogLoss'),('MulticlassBrier','MulticlassBrier')]:
+              actual=scores.groupby('Approach')[col].mean()
+              claimed=summary.set_index('Approach')[metric]
+              assert np.allclose(actual.loc[claimed.index],claimed,atol=1e-12)
+          print('GW14 POSTMATCH RELEASE PASS: independently verified 10 results, 40 scoring rows, 300 comparable rows and 13 weeks tracked')
+          print(summary[['Approach','Correct','Accuracy','LogLoss','MulticlassBrier','ActualDraws','PredictedDraws']].to_string(index=False))
+          print(cumul[['Window','Approach','Correct','Matches','Accuracy','LogLoss','MulticlassBrier']].to_string(index=False))
+          PY
+      - name: Run GW14 source-led tests after final artefacts
+        run: |
+          python -m unittest discover -s tests -p 'test_gw14_*.py' -v
+          python -m unittest discover -s tests -p 'test_gw12_*.py' -v
+      - name: Commit result evidence and calculations without rewriting any pre-match snapshots
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/live/results/2026_27_gw14_results.csv
+          git add data/live/evaluations/2026_27_gw14_four_way_fixture_scores.csv
+          git add data/live/evaluations/2026_27_gw14_four_way_summary.csv
+          git add data/live/evaluations/2026_27_gw14_evaluation.csv
+          git add data/live/evaluations/2026_27_gw06_gw14_comparable_fixture_scores.csv
+          git add data/live/evaluations/2026_27_gw06_gw14_comparable_summary.csv
+          git add data/live/evaluations/2026_27_season_performance.csv
+          git diff --cached --check
+          git diff --cached --quiet && { echo 'No GW14 postmatch evidence staged'; exit 1; }
+          git commit -m 'Archive independently verified GW14 results and four-way retrospective'
+          git push origin HEAD:feature/gw14-2026-27-postmatch

@@ -1,0 +1,64 @@
+name: GW14 post-match archived evidence and regression gate
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install locked release dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements-cloud.txt
+      - name: Verify original GW14 pre-match evidence byte-for-byte matches main
+        run: |
+          git fetch origin main --quiet
+          git diff --exit-code origin/main -- data/live/predictions/2026_27_gw14_predictions.csv
+          git diff --exit-code origin/main -- data/live/challenger_predictions/2026_27_gw14_market_shadow_predictions.csv
+          git diff --exit-code origin/main -- data/live/challenger_predictions/2026_27_gw14_adaptive_confidence_v1.csv
+          git diff --exit-code origin/main -- data/live/challenger_predictions/2026_27_gw14_adaptive_confidence_v1.json
+      - name: Test all source-backed GW14 scoring, score manifests and time-shift records
+        run: |
+          python -m pip check
+          python -m unittest discover -s tests -p 'test_gw14_*.py' -v
+          python -m unittest tests.test_h03_final_diagnostic -v
+          python scripts/validate_project.py
+      - name: Independently reconcile 10 published external scores against frozen FPL results
+        run: python scripts/verify_gw14_independent.py
+      - name: Verify completed app, source data and both prospective sample denominators
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import pandas as pd
+          p=Path("data/live")
+          for name in (
+              "results/2026_27_gw14_results.csv",
+              "evaluations/2026_27_gw14_four_way_fixture_scores.csv",
+              "evaluations/2026_27_gw14_four_way_summary.csv",
+              "evaluations/2026_27_gw14_evaluation.csv",
+              "evaluations/2026_27_gw06_gw14_comparable_fixture_scores.csv",
+              "evaluations/2026_27_gw06_gw14_comparable_summary.csv",
+              "evaluations/2026_27_season_performance.csv",
+          ):
+              assert (p/name).is_file(),name
+          scores=pd.read_csv(p/"evaluations/2026_27_gw14_four_way_summary.csv")
+          cumul=pd.read_csv(p/"evaluations/2026_27_gw06_gw14_comparable_summary.csv")
+          rows=pd.read_csv(p/"evaluations/2026_27_gw06_gw14_comparable_fixture_scores.csv")
+          tracker=pd.read_csv(p/"evaluations/2026_27_season_performance.csv")
+          assert len(scores)==4 and scores.Matches.eq(10).all()
+          assert len(rows)==340 and len(tracker)==14
+          assert set(cumul.loc[cumul.Window.eq("GW6-GW14"),"Matches"])=={90}
+          assert set(cumul.loc[cumul.Window.eq("GW8-GW14"),"Matches"])=={70}
+          assert tracker.Gameweek.tolist()==list(range(1,15))
+          print("GW14 final postmatch archived integrity, provenance, official freeze and 90/70 matches: PASS")
+          PY

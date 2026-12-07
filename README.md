@@ -1,5 +1,14 @@
 # Football Copilot
 
+## GW14 independently corroborated post-match evaluation — 7 December 2026
+
+[Full GW14 retrospective and ten finished match-by-match comparisons](docs/gameweeks/GW14.md): all ten original FPL scores matched two independently published full-round scoreboards ([RTÉ](https://www.rte.ie/sport/results/soccer/premier-league/36781/results/?page=1) and [All Football](https://m.dongqiudi.com/en/round/27502-14)), with the [provenance and 10-score external manifest](reports/gw14_independent_results_manifest.json) archived. Football-Data.co.uk E0 **did not yet list any GW14 fixture** at verification and is **not** claimed as a verifier. Man United–Coventry **FPL match #137** was rescheduled from **Sat 5 Dec 15:00 GMT to 16:35 GMT**; the recorded immutable original forecast was captured on Fri 4 Dec 09:53 GMT and precedes both times. No pre-match file was rewritten.
+
+GW14 same-ten-fixture results: **Model 2 1/10 (10%)**, **market-only 2/10 (20%)**, **fixed 40/60 2/10 (20%)**, **adaptive v1.0 2/10 (20%)**. **Five actual draws**; all four picked zero modal 1X2 draws. Model 2's two modal exact 1–1 hits (Brentford–Man City and Tottenham–Arsenal) were *not* successful 1X2 picks. Market-only led proper probability scores (Log Loss **1.25228**, Brier **0.76452**). [GW14 scored rows](data/live/evaluations/2026_27_gw14_four_way_summary.csv).
+
+Exact GW6–GW14 prospective **90 fixtures**: Model 2 **38/90 (42.22%)**, market-only **42/90 (46.67%)**, fixed 40/60 **42/90 (46.67%)**; **26 actual draws, zero modal draw picks**. Adaptive is comparable on GW8–GW14 **70 fixtures only**, all four methods **31/70 (44.29%)** except Model 2 **30/70 (42.86%)**. [90/70 cumulative scores](data/live/evaluations/2026_27_gw06_gw14_comparable_summary.csv) · [14-week tracker](data/live/evaluations/2026_27_season_performance.csv). **Decision:** all our model roles and frozen settings unchanged, market-only remains **external comparison**, not a proposed replacement. No retrospective tuning or new independent-data speculation; emphasise deterministic V2 conversational insights and reliable follow-ups. [Successful source-verification and scoring workflow](https://github.com/dhandan/football-copilot/actions/runs/47884076463).
+
+
 ## GW14 official pre-match release — 4 December 2026
 
 **All ten fixtures are prospectively frozen** at **09:53 GMT Friday 4 December**, with the first kickoff **Chelsea v Liverpool, Saturday 5 December 12:30 GMT**. Lead **26.61h**, so **10/10 meet T−24** with **no timing exception**. The live UK odds snapshot includes **19–20 bookmakers per fixture**, is genuinely captured before kickoff and is not guaranteed to represent opening prices. [GW14 full four-way picks and probability table](docs/gameweeks/GW14.md) · [successful immutable release workflow](https://github.com/dhandan/football-copilot/actions/runs/47310633162) · [GW14 lifecycle issue #30](https://github.com/dhandan/football-copilot/issues/30).

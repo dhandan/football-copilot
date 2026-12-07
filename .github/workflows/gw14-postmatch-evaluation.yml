@@ -39,7 +39,6 @@ jobs:
           test -f data/live/challenger_predictions/2026_27_gw14_adaptive_confidence_v1.csv
           test ! -e data/live/results/2026_27_gw14_results.csv
           test ! -e data/live/evaluations/2026_27_gw14_four_way_summary.csv
-          test ! -e data/live/results/2026_27_gw14_results.csv
           test ! -e data/live/evaluations/2026_27_gw06_gw14_comparable_summary.csv
       - name: Run registered GW11 GW12 GW14 and production regression tests
         run: |
@@ -50,16 +49,16 @@ jobs:
           python -m unittest discover -s tests -p 'test_h03_final_diagnostic.py' -v
           python scripts/validate_project.py
       - name: Collect 10 FPL finals against frozen FPL IDs and kickoff/team identities
-        run: python scripts/fetch_gameweek_results.py --gameweek 13
+        run: python scripts/fetch_gameweek_results.py --gameweek 14
       - name: Independently verify all ten full-time results with Football-Data
         run: python scripts/verify_gw14_independent.py
       - name: Score all four unaltered official GW14 probability vectors
-        run: python scripts/score_gw14_four_way.py --gameweek 13
+        run: python scripts/score_gw14_four_way.py --gameweek 14
       - name: Build completed-week Model 2 app display evaluation
-        run: python scripts/evaluate_gameweek.py --gameweek 13
+        run: python scripts/evaluate_gameweek.py --gameweek 14
       - name: Recompute GW6-GW14 same-fixture 90-match and GW8-GW14 70-match metrics
         run: python scripts/complete_gw14_postmatch.py
-      - name: Cross-check 10 scores 40 model decisions 340 audit records and historical 70-match truth
+      - name: Cross-check 10 scores 40 model decisions 340 audit records and historical 80-match truth
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -90,7 +89,7 @@ jobs:
               actual=scores.groupby('Approach')[col].mean()
               claimed=summary.set_index('Approach')[metric]
               assert np.allclose(actual.loc[claimed.index],claimed,atol=1e-12)
-          print('GW14 POSTMATCH RELEASE PASS: independently verified 10 results, 40 scoring rows, 300 comparable rows and 13 weeks tracked')
+          print('GW14 POSTMATCH RELEASE PASS: independently verified 10 results, 40 scoring rows, 340 comparable rows and 14 weeks tracked')
           print(summary[['Approach','Correct','Accuracy','LogLoss','MulticlassBrier','ActualDraws','PredictedDraws']].to_string(index=False))
           print(cumul[['Window','Approach','Correct','Matches','Accuracy','LogLoss','MulticlassBrier']].to_string(index=False))
           PY

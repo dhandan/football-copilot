@@ -373,16 +373,24 @@ class ProductConversationTests(unittest.TestCase):
         self.assertIn("2026/27",out["evidence"][0]["result"]["season"])
         self.assertNotIn("season 2023/24",out["answer"])
 
-    def test_historical_venue_and_h2h_season_filters_fail_closed(self):
-        self.chat.ask("Compare Arsenal and Liverpool's last ten matches in 2023/24",
-                      thread_id="historical-unsupported")
-        for question in (
+    def test_historical_venue_and_h2h_season_filters_verified(self):
+        initial=self.chat.ask(
+            "Compare Arsenal and Liverpool's last ten matches in 2023/24",
+            thread_id="historical-detail")
+        self.assertTrue(initial["complete"],initial["trace"])
+        venue=self.chat.ask(
             "What about their home and away record in 2023/24?",
-            "What about Arsenal and Liverpool head-to-head in 2023/24?"):
-            out=self.chat.ask(question,thread_id="historical-unsupported")
-            self.assertEqual(out["route"],"unsupported")
-            self.assertFalse(out["complete"])
-            self.assertFalse(out["evidence"])
+            thread_id="historical-detail")
+        self.assertEqual(venue["route"],"verified_full_season",venue["trace"])
+        self.assertTrue(venue["complete"],venue["trace"])
+        self.assertIn("complete 38-match",venue["answer"])
+        self.assertIn("Home and away",venue["answer"])
+        h2h=self.chat.ask(
+            "What about Arsenal and Liverpool head-to-head in 2023/24?",
+            thread_id="historical-detail")
+        self.assertEqual(h2h["route"],"verified_full_season",h2h["trace"])
+        self.assertTrue(h2h["complete"],h2h["trace"])
+        self.assertIn("exactly two league meetings",h2h["answer"])
 
 
 if __name__ == "__main__":

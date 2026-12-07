@@ -98,10 +98,14 @@ def _current_season_form(team: str, games: int):
         if not frame["Gameweek"].eq(gw).all():
             continue
         captures = pd.to_datetime(frame["ResultTimestamp"], utc=True, errors="coerce")
-        if captures.isna().any():
-            continue
+        # GW10 has a missing capture-time cell despite all ten matches
+        # being FINISHED and the scorelines valid. Missing capture metadata
+        # must not silently delete verified match results from a last-N
+        # window. Never invent that missing capture timestamp.
         verified_gameweeks[gw] = {
-            "snapshot_as_of_utc": captures.max().isoformat(),
+            "snapshot_as_of_utc": (
+                captures.max().isoformat() if captures.notna().any() else None),
+            "capture_metadata_complete": bool(captures.notna().all()),
             "last_match_date": str(frame["FixtureDate"].max()),
         }
         for _, row in frame.iterrows():

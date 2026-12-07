@@ -294,9 +294,14 @@ class ProductConversationTests(unittest.TestCase):
                       thread_id="season-switch")
         out=self.chat.ask("What about Liverpool in 2023/24?",
                           thread_id="season-switch")
-        self.assertEqual(out["route"],"unsupported")
-        self.assertFalse(out["complete"])
-        self.assertFalse(out["evidence"])
+        self.assertEqual(out["route"],"deterministic_investigation")
+        self.assertTrue(out["complete"],out["trace"])
+        self.assertEqual(self.chat.investigator.context["season-switch"].season,"2023/24")
+        self.assertEqual(self.chat.investigator.context["season-switch"].games,10)
+        self.assertIn("season 2023/24",out["answer"])
+        self.assertEqual(out["evidence"][0]["result"]["season"],"2023/24")
+        self.assertEqual(out["evidence"][0]["arguments"],
+                         {"team":"Liverpool","games":10})
 
     def test_historical_and_prediction_routes_still_delegate_to_legacy(self):
         class Legacy:
@@ -306,11 +311,78 @@ class ProductConversationTests(unittest.TestCase):
         chat=ProductConversation(legacy=Legacy())
         chat.ask("How has Arsenal scored over its last ten matches?",
                  thread_id="legacy-switch")
-        for question in ("What about Chelsea in 2023/24?",
-                         "What about Chelsea's next match?"):
-            out=chat.ask(question,thread_id="legacy-switch")
-            self.assertEqual(out["route"],"legacy_v2")
-            self.assertEqual(out["answer"],"Legacy evidence route")
+        historical=chat.ask("What about Chelsea in 2023/24?",
+                            thread_id="legacy-switch")
+        self.assertEqual(historical["route"],"deterministic_investigation")
+        self.assertTrue(historical["complete"],historical["trace"])
+        self.assertEqual(historical["evidence"][0]["result"]["season"],"2023/24")
+        predicted=chat.ask("What about Chelsea's next match?",
+                           thread_id="legacy-switch")
+        self.assertEqual(predicted["route"],"legacy_v2")
+        self.assertEqual(predicted["answer"],"Legacy evidence route")
+
+
+    def test_historical_two_team_last_n_comparison_exact_season_evidence(self):
+        out=self.chat.ask(
+            "Compare Arsenal and Liverpool's goals scored over their last 10 matches in 2023/24",
+            thread_id="historical-compare")
+        self.assertEqual(out["route"],"deterministic_investigation")
+        self.assertTrue(out["complete"],out["trace"])
+        self.assertIn("Historical season: 2023/24",out["answer"])
+        self.assertIn("historical Premier League DuckDB",out["answer"])
+        forms=[e for e in out["evidence"] if e["tool"]=="form_summary"]
+        self.assertEqual(len(forms),2)
+        self.assertEqual({e["arguments"]["team"] for e in forms},
+                         {"Arsenal","Liverpool"})
+        self.assertTrue(all(e["arguments"]["games"]==10 for e in forms))
+        self.assertTrue(all(e["result"]["season"]=="2023/24" for e in forms))
+        for e in forms:
+            data=e["result"]["data"][0]
+            self.assertEqual(int(data["Played"]),10)
+            self.assertIn(str(int(data["GoalsFor"])),out["answer"])
+
+    def test_historical_contextual_switch_persists_season_and_window(self):
+        first=self.chat.ask("Compare Arsenal and Liverpool over their last seven matches in 2024/25",
+                            thread_id="historical-chain")
+        self.assertTrue(first["complete"],first["trace"])
+        out=self.chat.ask("What about Chelsea?",thread_id="historical-chain")
+        self.assertTrue(out["complete"],out["trace"])
+        self.assertEqual(out["evidence"][0]["arguments"],
+                         {"team":"Chelsea","games":7})
+        self.assertEqual(out["evidence"][0]["result"]["season"],"2024/25")
+        self.assertIn("season 2024/25",out["answer"])
+        self.assertTrue(all("2024/25" in q for q in out["followups"]))
+
+    def test_new_named_season_overrides_previous_inherited_season(self):
+        self.chat.ask("How has Arsenal scored in its last seven matches in 2023/24?",
+                      thread_id="history-override")
+        out=self.chat.ask("What about Chelsea in 2024/25?",
+                          thread_id="history-override")
+        self.assertTrue(out["complete"],out["trace"])
+        self.assertEqual(out["evidence"][0]["result"]["season"],"2024/25")
+        self.assertEqual(out["evidence"][0]["arguments"]["games"],7)
+        self.assertNotIn("season 2023/24",out["answer"])
+
+    def test_explicit_current_season_resets_historical_source(self):
+        self.chat.ask("Compare Arsenal and Liverpool's last five matches in 2023/24",
+                      thread_id="history-to-current")
+        out=self.chat.ask("What about Chelsea in the current season?",
+                          thread_id="history-to-current")
+        self.assertTrue(out["complete"],out["trace"])
+        self.assertEqual(out["evidence"][0]["result"]["requested_games"],5)
+        self.assertIn("2026/27",out["evidence"][0]["result"]["season"])
+        self.assertNotIn("season 2023/24",out["answer"])
+
+    def test_historical_venue_and_h2h_season_filters_fail_closed(self):
+        self.chat.ask("Compare Arsenal and Liverpool's last ten matches in 2023/24",
+                      thread_id="historical-unsupported")
+        for question in (
+            "What about their home and away record in 2023/24?",
+            "What about Arsenal and Liverpool head-to-head in 2023/24?"):
+            out=self.chat.ask(question,thread_id="historical-unsupported")
+            self.assertEqual(out["route"],"unsupported")
+            self.assertFalse(out["complete"])
+            self.assertFalse(out["evidence"])
 
 
 if __name__ == "__main__":

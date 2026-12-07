@@ -109,7 +109,8 @@ def general_comparison_lead(question: str, scope, evidence: list[dict]) -> str |
     defence = (f"both conceded {ga}" if ga == gb else
                f"{a if ga < gb else b} conceded fewer "
                f"({ga} versus {gb})")
-    return (f"Over their last {scope.games} matches, {points}; "
+    season_label = f" in {scope.season}" if scope.season else ""
+    return (f"Over their last {scope.games} matches{season_label}, {points}; "
             f"{attack}; and {defence}. "
             "This compares observed results, not underlying causes.")
 
@@ -131,12 +132,19 @@ class ProductConversation:
         # NOT be answered using the live recent-form window, even when a
         # previous turn had a last-N scope. Delegate to the existing V2 route.
         non_form_intent = bool(re.search(
-            r"\b(?:predict(?:ion|ed|s)?|forecast(?:s)?|odds|betting|"
+            r"\b(?:predict(?:ion(?:s)?|ed|s|ing)?|forecast(?:s)?|odds|betting|"
             r"upcoming|next\s+(?:fixture|match|game)|"
-            r"gameweek|gw\s*\d{1,2})\b|"
-            r"\b20\d{2}\s*[/\-]\s*\d{2,4}\b",
+            r"gameweek|gw\s*\d{1,2})\b",
             question, re.I))
-        eligible = (not non_form_intent and bool(requirements(scope))
+        # Historical form aggregation is verified for a *named season and
+        # last-N window*. Historic venue splits, two-window trends, H2H
+        # season filters and opponent-strength features require separate
+        # evidence contracts; delegate rather than present current form.
+        unverified_historical_dimension = bool(
+            scope.season and scope.season != "2026/27"
+            and (scope.venues or scope.trend or scope.h2h or scope.opposition))
+        eligible = (not non_form_intent and not unverified_historical_dimension
+                    and bool(requirements(scope))
                     and (scope.games is not None or scope.h2h))
         if eligible:
             self.planner.configure(scope)
@@ -166,9 +174,20 @@ class ProductConversation:
                     if result["answer"].startswith("### Answer\n") and marker in result["answer"]:
                         result["answer"] = ("### Answer\n" + general + "\n\n" + marker
                                             + result["answer"].split(marker, 1)[1])
+            if result["complete"] and scope.season and scope.season != "2026/27":
+                # The final view must identify the requested historical season
+                # conspicuously, not only in the tool citation at the bottom.
+                # The underlying numerical answer has already been audited.
+                title = "### Answer\n"
+                if result["answer"].startswith(title):
+                    result["answer"] = result["answer"].replace(
+                        title, title + f"**Historical season: {scope.season}.**\n\n", 1)
+            followups = suggested_followups(scope) if result["complete"] else []
+            if scope.season and scope.season != "2026/27":
+                followups = [q.rstrip(".") + f" in {scope.season}."
+                             for q in followups]
             return {**result, "route": "deterministic_investigation",
-                    "planner_requests": 0,
-                    "followups": suggested_followups(scope) if result["complete"] else []}
+                    "planner_requests": 0, "followups": followups}
         if self.legacy is None:
             return {
                 "answer": ("That question isn't currently supported by the "

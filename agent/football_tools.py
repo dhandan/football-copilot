@@ -192,6 +192,9 @@ def form_summary(
         "type":
             "form_summary",
         "season": season or "all available seasons",
+        "source": (f"historical Premier League DuckDB team_match_stats, "
+                   f"season {season}" if season else
+                   "historical Premier League DuckDB team_match_stats, all seasons"),
 
         "data":
             result.to_dict(

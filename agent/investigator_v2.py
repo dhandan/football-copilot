@@ -46,6 +46,7 @@ class Scope:
     focus: str = "defence"
     trend: bool = False
     investigate_why: bool = False
+    season: str | None = None
 
 
 def _teams(question: str) -> tuple[str, ...]:
@@ -81,6 +82,20 @@ def parse_scope(question: str, previous: Scope | None = None) -> Scope:
         if switches and _teams(question[switches[-1].start():]):
             current = question[switches[-1].start():]
     teams = _teams(current)
+    # An explicitly named season is a factual data-source constraint, not
+    # conversational decoration. Never answer a 2023/24 request using
+    # current-season results or a cross-season recent-form lookback.
+    season_match = re.search(r"\b(20\d{2})\s*[/\-]\s*(20\d{2}|\d{2})\b",
+                             current, re.I)
+    season = None
+    if season_match:
+        start = int(season_match.group(1))
+        end = int(season_match.group(2))
+        if end >= 100:
+            end %= 100
+        season = f"{start}/{end:02d}"
+    elif re.search(r"\b(?:this|current) season\b", current, re.I):
+        season = "2026/27"
     # A recent-five versus preceding-five comparison needs TEN match records.
     # Do not treat "last five" alone as a trend request.
     trend = bool(re.search(
@@ -114,6 +129,8 @@ def parse_scope(question: str, previous: Scope | None = None) -> Scope:
             teams = previous.teams
         if games is None:
             games = previous.games
+        if season is None:
+            season = previous.season
     attacking = bool(re.search(
         r"\b(?:attack(?:ing)?|goals? scored|goals? for|going forward|"
         r"scor(?:e|ed|ing)|offen[sc]e)\b", current, re.I))
@@ -128,7 +145,7 @@ def parse_scope(question: str, previous: Scope | None = None) -> Scope:
                  bool(_OPPOSITION.search(current)),
                  bool(re.search(r"\b(?:home|away)\b", current, re.I)), focus, trend,
                  bool(re.search(r"\bwhy\b|\bwhat explains\b|\bexplain the gap\b",
-                                current, re.I)))
+                                current, re.I)), season)
 
 
 def requirements(scope: Scope) -> list[dict]:
@@ -193,11 +210,11 @@ def conditional_opposition_evidence(scope: Scope, evidence: list[dict]) -> dict 
         "games": scope.games}}
 
 
-def _execute(call: dict, tools: dict, require_venues: bool = False, focus: str = 'defence', require_trend: bool = False) -> dict:
+def _execute(call: dict, tools: dict, require_venues: bool = False, focus: str = 'defence', require_trend: bool = False, season: str | None = None) -> dict:
     name, args = call["name"], call["arguments"]
     try:
         if name == "form_summary" and tools[name] is v2.form_summary:
-            result = tools[name](**args, season="2026/27")
+            result = tools[name](**args, season=season or "2026/27")
         else:
             result = tools[name](**args)
         if not isinstance(result, dict) or result.get("error"):
@@ -757,7 +774,8 @@ class Investigator:
                     continue
                 tried.add(key)
                 item = _execute(call, self.tools, require_venues=scope.venues,
-                                focus=scope.focus, require_trend=scope.trend)
+                                focus=scope.focus, require_trend=scope.trend,
+                                season=scope.season)
                 evidence.append(item)
                 trace.append(f"executed_{item['tool']}" if "result" in item
                              else f"unavailable_{item['tool']}")

@@ -215,3 +215,10 @@ User's rerun improved to **12/13 live PASS**, mean **11.42 s**, maximum **40.49 
 
 **Release boundary:** Real Streamlit `AppTest` acceptance and production-route regression make a grounded code-level end-to-end check, **not** a live hosted Codespaces browser, not automatic continuous event ingestion and not 100% language understanding. The next week requires the official post-match results and source integrity checklist before fresh claims advance to GW15. Model 2, fixed 40/60, adaptive shadow and market-only external comparator unchanged.
 
+
+## V2 reproducible 40-question acceptance — 7 December 2026
+
+[Full scored V2 acceptance and honest recommendation](v2/REALWORLD_ACCEPTANCE_2026-12-07.md) — **40/40 expected behaviour checks PASS**, **34/40 genuinely answered**, **6/40 correct unsupported replies**. Coverage split: current 12/12, advanced current 6/6, historical 8/8, conversational follow-ups 8/8, unsupported boundaries 6/6. The latest current-season source is saved GW14, not real time. All 184 existing code, UI, source and app regressions pass; GW11/12/14 and H03 evaluation safeguards remain untouched.
+
+The benchmark is **deliberately authored, not a random user sample**. It verifies exact stored source, scope and factual properties of executed tool results. It does not measure deployed Codespaces/Groq reliability, independent human answer ratings or broad unseen intent coverage. No critical/material failure was exposed in these tested paths; preserve current facts-first V2 and avoid further speculative scope development until actual user sessions indicate a material deficit. Issue #11 remains open for hosted acceptance and product readiness.
+

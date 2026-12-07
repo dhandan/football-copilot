@@ -47,7 +47,7 @@ if not (pd.to_datetime(joined.PredictionTimestamp,utc=True)<pd.to_datetime(joine
     raise ValueError("Original pre-match capture occurred after actual rescheduled kickoff")
 if not m[KEYS].merge(p[KEYS],on=KEYS,how="outer",validate="one_to_one",indicator=True)._merge.eq("both").all():
     raise ValueError("Market identities did not match original fixtures")
-cross=joined.merge(external,on=KEYS,how="outer",validate="one_to_one",indicator=True,
+cross=joined.drop(columns="_merge").merge(external,on=KEYS,how="outer",validate="one_to_one",indicator=True,
                   suffixes=("_fpl","_published"))
 if len(cross)!=10 or not cross._merge.eq("both").all():
     raise ValueError("Published external score list does not contain exactly ten frozen FPL fixtures")

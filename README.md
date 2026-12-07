@@ -1,5 +1,10 @@
 # Football Copilot
 
+## V2 full historical-season analysis — 7 December 2026
+
+Football Insight Copilot V2 supports [fully reconciled historical Premier League comparisons](docs/V2_LANGGRAPH_STATUS.md): ask `Compare Arsenal and Liverpool across the whole 2023/24 season`, `How did they perform at home and away?`, or `What was their head-to-head in 2023/24?`. Deterministic, read-only DuckDB tools reconcile a 20-club/38-match completed league season, the individual teams' full-season records, both 19-match venue splits and two reciprocal H2H fixtures before showing exact point/goal/venue/meeting tables. Natural follow-ups retain the season and teams. Missing or incomplete evidence fails closed. Explicit last-N requests remain last-N; no silently mixed seasons, invented data, or new model calculations. [PR #35](https://github.com/dhandan/football-copilot/pull/35) · [V2 tracked delivery](https://github.com/dhandan/football-copilot/issues/11). Forecasts/model governance and app default unchanged.
+
+
 ## V2 historical-season comparisons — 7 December 2026
 
 [Season-scoped V2 form comparisons](docs/V2_LANGGRAPH_STATUS.md) now use the existing read-only Premier League DuckDB statistics, not current-season snapshots, when a user explicitly asks, for example, `Compare Arsenal and Liverpool's goals scored over their last ten matches in 2023/24`. A short follow-up such as `What about Chelsea?` retains the **2023/24 season and ten-match window**; `in 2024/25` explicitly switches season and `in the current season` resets to the actual completed 2026/27 results. Historical source and season appear in the answer, with the existing independent verification guard. The bounded route intentionally leaves season-filtered H2H, historical home/away splits and full-season tables to existing legacy capabilities rather than inventing them. No changes to frozen forecasts, prediction modelling or product default. [PR #34](https://github.com/dhandan/football-copilot/pull/34).

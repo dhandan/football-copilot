@@ -59,7 +59,12 @@ def _teams(question: str) -> tuple[str, ...]:
     alternate = {"Nottingham Forest": "Nott'm Forest",
                  "Manchester City": "Man City",
                  "Manchester United": "Man United",
-                 "Tottenham Hotspur": "Tottenham"}
+                 "Tottenham Hotspur": "Tottenham",
+                 # Current-season club labels may not occur in the historical
+                 # catalogue. Recognise them explicitly so no requested team
+                 # can silently disappear from a season-scoped comparison.
+                 "Hull City": "Hull City",
+                 "Coventry City": "Coventry City"}
     for label in list(catalog) + list(alternate):
         for match in re.finditer(
             r"(?<!\w)" + re.escape(label) + r"(?!\w)", question, re.I
@@ -68,7 +73,14 @@ def _teams(question: str) -> tuple[str, ...]:
                                       v2.TEAM_ALIASES.get(label.lower(), label))
             mentions.append((match.start(), -len(label), canonical))
     seen = []
-    for _, _, team in sorted(mentions):
+    spans = []
+    for start, negative_length, team in sorted(mentions):
+        # Longest exact club name wins at an overlapping position. Without
+        # this, "Hull City" can be double-counted as "Hull" and "Hull City"
+        # or one ignored; both outcomes invalidate a factual comparison.
+        if any(left <= start < right for left, right in spans):
+            continue
+        spans.append((start, start-negative_length))
         if team not in seen:
             seen.append(team)
     return tuple(seen)

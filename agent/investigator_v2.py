@@ -102,10 +102,17 @@ def parse_scope(question: str, previous: Scope | None = None) -> Scope:
     # from an unrelated previous question.
     if trend:
         games = 10
-    if previous and _REFERENTIAL.search(question):
+    # Short elliptical switches ("What about Chelsea?", "And Liverpool?")
+    # inherit the prior time window and measurement focus, but MUST replace
+    # the prior entity set whenever a new team is named. Independent named
+    # questions without a referential cue must not reuse session defaults.
+    short_switch = bool(re.match(r"^\s*(?:and|or)\s+", question, re.I)
+                        and len(question.split()) <= 6 and teams)
+    refers_back = bool(_REFERENTIAL.search(question) or short_switch)
+    if previous and refers_back:
         if not teams:
             teams = previous.teams
-        if games is None and teams == previous.teams:
+        if games is None:
             games = previous.games
     attacking = bool(re.search(
         r"\b(?:attack(?:ing)?|goals? scored|goals? for|going forward|"
@@ -115,7 +122,7 @@ def parse_scope(question: str, previous: Scope | None = None) -> Scope:
         r"goals? against)\b", current, re.I))
     focus = ("attack" if attacking and not defensive else
              "defence" if defensive else
-             previous.focus if previous and not _teams(current) and _REFERENTIAL.search(question)
+             previous.focus if previous and refers_back
              else "defence")
     return Scope(teams, games, bool(_H2H.search(current)),
                  bool(_OPPOSITION.search(current)),

@@ -130,9 +130,9 @@ if question:
             calls = groq_v2._calls - before
             outcome = (
                 "Verified Python investigation" if
-                result.get("route") == "deterministic_investigation" else
+                result.get("route") in ("deterministic_investigation", "verified_full_season") else
                 "Evidence audit rejected incomplete answer" if
-                result.get("route") == "verified_data_rejected" else
+                result.get("route") in ("verified_data_rejected", "verified_historical_unavailable") else
                 "Legacy V2 route (optional Groq)" if
                 result.get("route") == "legacy_v2" else
                 "Outside supported offline queries"

@@ -1,0 +1,15 @@
+{
+  "version": "AdaptiveMarketConfidence_v1.0",
+  "gameweek": 15,
+  "status": "ProspectiveChallenger",
+  "frozen_utc": "2026-12-11T09:46:00.737380+00:00",
+  "prediction_captured_utc": "2026-12-11 09:45:59.776905+00:00",
+  "original_registration": "2026-10-23T09:43:21.823146+00:00",
+  "rule": "market_weight=clip(0.60-0.60*(max_market_probability-0.50),0.20,0.90)",
+  "model_source": "data/live/predictions/2026_27_gw15_predictions.csv",
+  "market_source": "data/live/market/2026_27_gw15_opening_market_official_20261211_094559.csv",
+  "model_sha256": "4ecefaf118fcaea64c3e0f0558de0e58c4bf54fa0407ca97ba47e57a075f354b",
+  "market_sha256": "984823157b5717790d5f9acbfd8ab3b5df2e45e4cea655a24cb5c3685ddd0f26",
+  "fixtures": 10,
+  "note": "Registered adaptive formula unchanged; not promoted."
+}

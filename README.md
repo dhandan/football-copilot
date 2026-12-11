@@ -1,5 +1,10 @@
 # Football Copilot
 
+## GW15 pre-match frozen forecasts — 11 December 2026
+
+[GW15 official four-model pre-match journal](docs/gameweeks/GW15.md): all ten fixtures independently checked and frozen at **09:46 GMT on Friday 11 December**, **29.23 hours before** Saturday's earliest **15:00 GMT** kick-off; all ten satisfy the T−24 target. Live UK h2h market prices from 20–21 bookmakers per match were captured at that time (not guaranteed opening odds). All ten 1X2 picks agree between Model 2, market-only comparison, fixed 40/60 provisional primary and adaptive shadow; eight separate Model 2 modal 1–1 scores should **not** be confused with draw picks (0/10 1X2 draws). Three fixtures involve documented promoted-team cold starts. [Successful immutable freeze run](https://github.com/dhandan/football-copilot/actions/runs/48756884887). Outcomes/evaluation remain pending and no prediction settings or old frozen files have changed.
+
+
 ## V2 real-world question acceptance — 7 December 2026
 
 [40 realistic source-backed V2 questions evaluated](docs/v2/REALWORLD_ACCEPTANCE_2026-12-07.md): **40/40 expected behaviours observed**, comprising **34/40 fully answered** (85% of this specifically selected set) and **6/40 honestly unsupported** (15%). Test categories include 2026/27 recent form through GW14, trends and opponent context, historical seasons and H2H, multi-turn context switches and safety boundaries. A safe unsupported response is explicitly **not** credited as answered. The entire scored case list, expected routes, source-evidence checks and downloadable CI artifacts are linked in the retrospective. Existing headless production/private Streamlit tests and all frozen GW11/12/14/H03 safeguards passed. **Private/controlled V2 remains appropriate; hosted browser/Groq and unseen-user generalisation have not been measured.** The frozen prediction system, market-only external comparator and product default are unchanged. [PR #37](https://github.com/dhandan/football-copilot/pull/37).

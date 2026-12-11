@@ -1,5 +1,12 @@
 # Football Copilot
 
+## GW15 official pre-match predictions frozen — Friday 11 December 2026
+
+[**Full GW15 journal, all ten four-model picks and probabilities**](gameweeks/GW15.md): model and UK bookmaker snapshot captured **Fri 11 Dec 09:45:59–09:46:00 GMT**, **29.23 hours before first kick-off** on **Sat 12 Dec 15:00 GMT**, **10/10 T−24 eligible**. The FPL source lists exactly ten same-round fixtures, independently crosschecked against [the GW15 fixture calendar](https://www.premierleaguefixtures.net/seasons/2026-27/matchweek/15). **20–21 UK bookmakers per match** supplied one live pre-match market snapshot; not guaranteed opening prices.
+
+Versions unchanged: Model 2 benchmark, fixed **40% Model 2 + 60% market** provisional primary, adaptive v1.0 shadow challenger and market-only **external comparator only**. The models agree 10/10 on directional 1X2 picks; none chooses a draw. Model 2 modal exact score is 1–1 on 8/10 (not 1X2 picks), with three cold-start fixtures. [Official immutable GW15 release workflow](https://github.com/dhandan/football-copilot/actions/runs/48756884887) passed and committed all 10 forecast rows, live odds, FPL source snapshot and journal, without any GW15 outcome access. The first attempt's old dry-run reference failed **before official writes**, logged in the journal. **Post-GW15 scoring pending** final ten results; no retrospective claims yet.
+
+
 ## GW14 independently corroborated post-match completion — 7 December 2026
 
 - [Full GW14 retrospective and every frozen model pick against all ten final results](gameweeks/GW14.md). FPL completed **10/10** matches; final scores match two separately published full-round scoreboards ([RTÉ](https://www.rte.ie/sport/results/soccer/premier-league/36781/results/?page=1), [All Football](https://m.dongqiudi.com/en/round/27502-14)), archived with [external verification provenance](../reports/gw14_independent_results_manifest.json). **0/10** of the fixtures were available from the Football-Data E0 CSV at validation. GW14 original kickoff rescheduling: Man United–Coventry, **15:00 → 16:35 GMT**, original immutable forecast still genuinely pre-match.

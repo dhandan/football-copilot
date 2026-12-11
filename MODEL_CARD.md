@@ -1,5 +1,12 @@
 # Football Copilot Model Card
 
+## GW15 prospective prediction status — Friday 11 December 2026
+
+[Official FPL/UK odds, Model2/fixed/adaptive immutable pre-match freeze](docs/gameweeks/GW15.md) succeeded before the first **Saturday 12 Dec 15:00 GMT** kickoff: **Fri 11 Dec 09:45:59–09:46:00 GMT**, at least **29.23h ahead**, with **10/10** T−24 eligible fixtures and **20–21** UK bookmaker H/D/A quotes per game. The live market capture is **not guaranteed to be bookmakers' original opening odds**. All four approaches agree on argmax direction in GW15; **zero draws** selected, even though Model2 has **eight modal 1–1 exact scores**. Three cold-start promoted-team fixtures. This is a frozen **prediction**, not validation or evidence of higher accuracy.
+
+Model 2 v1.0 remains in-house benchmark; fixed 40/60 remains provisional primary; adaptive confidence v1.0 stays separately registered shadow; market-only remains **external comparator only, never product candidate**. The audited run [#48756884887](https://github.com/dhandan/football-copilot/actions/runs/48756884887) verified unchanged 40/60 weights and complete fixture/time/odds joins. [GW15 review](docs/gameweeks/GW15.md) awaits all ten final results and separate GW6–GW15 100-match / adaptive GW8–GW15 80-match scoring. No retrospective tuning and no claim of +2pp improvement.
+
+
 ## GW14 complete retrospective — 7 December 2026
 
 [Independent published-result and FPL-audited 10-match GW14 retrospective](docs/gameweeks/GW14.md) is saved with [full provenance](reports/gw14_independent_results_manifest.json), explicit **0/10 Football-Data external CSV coverage**, and immutable original/actual kickoff timestamps including Man United–Coventry rescheduled **15:00 → 16:35 GMT** on Saturday 5 December. Both actual and original kickoffs follow original 4 Dec 09:53 GMT freeze.

@@ -1,15 +1,32 @@
 """Regression: completed GW11/GW12 app uses verified archived outputs, not reforecasting."""
 import unittest
+import re
 import pandas as pd
+from app.live_predictions import PREDICTION_DIR
 
 from app.live_predictions import get_evaluation_file, get_completed_four_way_scorecard, get_latest_prediction_file
 
 
 class CompletedGameweekAppTests(unittest.TestCase):
-    def test_default_latest_gameweek_resolves_gw14_independent_of_filesystem_mtime(self):
+    def test_default_latest_gameweek_tracks_new_verified_freezes_independent_of_mtime(self):
+        # A hard-coded GW14 expectation becomes factually wrong as soon as
+        # GW15 is frozen. Read the actual immutable filename sequence instead.
         p=get_latest_prediction_file()
         self.assertIsNotNone(p)
-        self.assertEqual(p.name,"2026_27_gw14_predictions.csv")
+        available = [
+            int(match.group(1))
+            for path in PREDICTION_DIR.glob("2026_27_gw??_predictions.csv")
+            if (match := re.fullmatch(
+                r"2026_27_gw(\d{2})_predictions\.csv", path.name))
+        ]
+        self.assertTrue(available)
+        self.assertGreaterEqual(max(available),14)
+        self.assertEqual(p.name, f"2026_27_gw{max(available):02d}_predictions.csv")
+        if max(available) >= 15:
+            latest=pd.read_csv(p)
+            self.assertEqual(len(latest),10)
+            self.assertTrue(latest.Gameweek.eq(max(available)).all())
+            self.assertTrue(latest.ActualResult.isna().all())
 
     def test_gw11_gw12_have_complete_displayable_model2_evaluations(self):
         for gw,hits in ((11,5),(12,4)):

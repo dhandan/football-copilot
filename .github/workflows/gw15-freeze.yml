@@ -53,7 +53,7 @@ jobs:
           python scripts/validate_project.py
           python -m unittest discover -s tests -p 'test_v2_*.py' -v
       - name: Perform fixture and Model 2 dry-run without odds/official writes
-        run: python scripts/run_gameweek_once.py --gameweek 14 --dry-run
+        run: python scripts/run_gameweek_once.py --gameweek 15 --dry-run
       - name: Check configured odds provider credential without revealing it
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
@@ -66,9 +66,9 @@ jobs:
       - name: Freeze FPL, Model 2, live UK odds and fixed 40/60 before kickoff
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
-        run: python scripts/run_gameweek_once.py --gameweek 14
+        run: python scripts/run_gameweek_once.py --gameweek 15
       - name: Freeze previously registered adaptive challenger
-        run: python scripts/freeze_gw15_adaptive.py --gameweek 14
+        run: python scripts/freeze_gw15_adaptive.py --gameweek 15
       - name: Generate GW15 journal from actual frozen evidence
         run: python scripts/write_gw15_journal.py
       - name: Validate all four releases, identity, source integrity and timing

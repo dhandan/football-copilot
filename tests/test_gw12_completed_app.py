@@ -22,10 +22,10 @@ class CompletedGameweekAppTests(unittest.TestCase):
         self.assertTrue(available)
         self.assertGreaterEqual(max(available),14)
         self.assertEqual(p.name, f"2026_27_gw{max(available):02d}_predictions.csv")
-        if 15 in available:
+        if max(available) >= 15:
             latest=pd.read_csv(p)
             self.assertEqual(len(latest),10)
-            self.assertTrue(latest.Gameweek.eq(15).all())
+            self.assertTrue(latest.Gameweek.eq(max(available)).all())
             self.assertTrue(latest.ActualResult.isna().all())
 
     def test_gw11_gw12_have_complete_displayable_model2_evaluations(self):

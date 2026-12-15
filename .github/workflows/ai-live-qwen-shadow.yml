@@ -18,7 +18,8 @@ jobs:
     timeout-minutes: 22
     continue-on-error: true
     env:
-      FOOTBALL_AGENT_MODEL: qwen3:0.6b
+      FOOTBALL_AGENT_MODEL: qwen3:4b
+      FOOTBALL_AGENT_TIMEOUT: "90"
       FOOTBALL_GROQ_ENABLED: '0'
     steps:
       - uses: actions/checkout@v4
@@ -37,7 +38,7 @@ jobs:
           docker logs football-ollama
           exit 1
       - name: Pull free compact Qwen model explicitly for real agent inference
-        run: docker exec football-ollama ollama pull qwen3:0.6b
+        run: docker exec football-ollama ollama pull qwen3:4b
       - name: Evaluate genuine natural-language planner decisions and record failures
         run: python -m scripts.evaluate_general_ai_live
       - name: Save actual AI planning evidence, including NO-GO cases

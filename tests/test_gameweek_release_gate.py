@@ -49,7 +49,9 @@ class GameweekReleaseGateTests(unittest.TestCase):
             writer.writerows(self.rows)
 
     def bundle(self):
-        for name in self.p: self.write(name)
+        for name in self.p:
+            if name != "adaptive":
+                self.write(name)
 
     def test_gw17_freeze_preflight_without_files(self):
         self.assertEqual(validate(self.root, 17, "freeze")["status"], "READY_FOR_SOURCE_PREFLIGHT")
@@ -67,6 +69,12 @@ class GameweekReleaseGateTests(unittest.TestCase):
         self.rows[0]["Status"] = "IN_PROGRESS"
         self.bundle()
         with self.assertRaisesRegex(ValueError, "Partial results"):
+            validate(self.root, 17, "evaluate")
+
+    def test_retired_adaptive_gw17_release_refused(self):
+        self.bundle()
+        self.write("adaptive")
+        with self.assertRaisesRegex(ValueError, "retired adaptive"):
             validate(self.root, 17, "evaluate")
 
     def test_duplicate_market_capture_refused(self):
@@ -110,9 +118,9 @@ class GameweekReleaseGateTests(unittest.TestCase):
 
     def test_no_files_changed_by_evaluation(self):
         self.bundle()
-        before = {name: p.read_bytes() for name, p in self.p.items()}
+        before = {name: p.read_bytes() for name, p in self.p.items() if p.exists()}
         validate(self.root, 17, "evaluate")
-        self.assertEqual(before, {name: p.read_bytes() for name, p in self.p.items()})
+        self.assertEqual(before, {name: p.read_bytes() for name, p in self.p.items() if p.exists()})
 
 if __name__ == "__main__":
     unittest.main()

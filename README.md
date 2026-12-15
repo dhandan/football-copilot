@@ -1,5 +1,10 @@
 # Football Copilot
 
+## General AI Match Analyst — restoring the original objective (December 2026)
+
+[Setup and architecture](docs/AI_GENERAL_MATCH_ANALYST.md) · [PR #49](https://github.com/dhandan/football-copilot/pull/49). When a local Qwen model or explicitly authorised private Groq is configured, the **main browser application** now exposes **AI general match analyst (experimental)**. Unlike the earlier keyword-matched facts-first route, the LLM **interprets** historical football questions into a constrained typed plan (ranking and grouping, season comparisons, records, goal/clean-sheet metrics, longest result streaks), and Python/DuckDB **executes** it against the loaded 2021/22–2025/26 match data. Verified source rows, season scope and query filters accompany every result; SQL code, unknown columns, unrecorded player/minute events and writes are rejected. The prior facts-first experience and prediction system remain available. **This is an experimental agent path, not a claim that an LLM has already passed arbitrary human questions.** A separately recorded actual local-Qwen shadow test will measure that; do not confuse mocked planner tests with real model understanding.
+
+
 ## V2 natural-language answer fidelity and offline timing — 15 December 2026
 
 [Latest/most-recent last-N intent and metric-faithfulness regression](docs/v2/NATURAL_LANGUAGE_WINDOW_RELIABILITY_2026-12-15.md). Facts-first V2 now recognises “most recent ten” and “latest five” as explicit match windows without confusing an historical last-N question with a full 38-match season. Also protects defensive wording from a generic comparison-lead override. The original 40-case benchmark now records per-case **offline final-turn latency** (median/P95/max), explicitly **not** a hosted browser or Groq measurement. New factual and conversational regression cases cover year/team/window follow-ups and unsupported requests. Existing default Streamlit route, model roles, frozen gameweeks and free/local-first design are unchanged. V2 issue #11 remains open for real-user and hosted quality readiness.

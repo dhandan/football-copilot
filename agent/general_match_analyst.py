@@ -415,8 +415,8 @@ def _compile_compact(question: str, concise: _CompactPlan,
         # not a question/metric-specific scripted analytical answer.
         if (d["mode"]=="aggregate" and
                 ("Team" in d["group_by"] or not fields["teams"]) and
-                re.search(r"\\b(?:all|full|complete|ranked|ranking|table)\\b",question,re.I) and
-                not re.search(r"\\b(?:top|bottom|first|last)\\s+\\d+\\b",question,re.I)):
+                re.search(r"\b(?:all|full|complete|ranked|ranking|table)\b",question,re.I) and
+                not re.search(r"\b(?:top|bottom|first|last)\s+\d+\b",question,re.I)):
             d["limit"]=min(50,len(get_teams()))
         if d["mode"]=="matches" and re.search(
             r"\b(?:biggest|heaviest|worst)\b.{0,35}\b(?:defeats?|loss(?:es)?)\b",

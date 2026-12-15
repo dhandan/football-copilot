@@ -8,6 +8,7 @@ on:
     paths:
       - 'agent/general_match_analyst.py'
       - 'app/v2_groq_preview.py'
+      - 'app/streamlit_app.py'
       - 'tests/test_general_match_analyst.py'
       - '.github/workflows/ai-general-match-analyst.yml'
   workflow_dispatch:
@@ -31,7 +32,7 @@ jobs:
           python -m pip install --disable-pip-version-check -r requirements-cloud.txt
           python -m pip check
       - name: Compile bounded planner and preview app
-        run: python -m py_compile agent/general_match_analyst.py app/v2_groq_preview.py
+        run: python -m py_compile agent/general_match_analyst.py app/v2_groq_preview.py app/streamlit_app.py
       - name: General unseen analysis plans executed against real DuckDB
         run: python -m unittest tests.test_general_match_analyst -v
       - name: Preserve existing V2 chat and production interface

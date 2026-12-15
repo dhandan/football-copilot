@@ -14,6 +14,7 @@ import pandas as pd
 from scripts.gameweek_fpl_results import collect, original_snapshot, publish as publish_results
 from scripts.gameweek_cumulative import calculate, publish as publish_cumulative
 from scripts.gameweek_journal import publish as publish_journal
+from scripts.gameweek_postmatch_journal import publish as publish_postmatch
 from scripts.gameweek_run import release
 from scripts.score_gameweek_four_way import ROOT
 
@@ -107,6 +108,10 @@ class UnifiedGameweekTests(unittest.TestCase):
         self.assertEqual(len(outputs),3)
         self.assertTrue(tracker.read_bytes().startswith(before))
         self.assertEqual((self.root/(source+old)).read_bytes(),(ROOT/(source+old)).read_bytes())
+        self.copy("reports/gw15_independent_results_manifest.json","reports/gw16_independent_results_manifest.json")
+        post=publish_postmatch(self.root,16)
+        self.assertIn("GW16",post.read_text(encoding="utf-8"))
+        self.assertIn("110",post.read_text(encoding="utf-8"))
         with self.assertRaises(FileExistsError):
             publish_cumulative(self.root,16)
 

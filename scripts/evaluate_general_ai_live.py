@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 
 from agent.general_match_analyst import GeneralMatchAnalyst
+from analytics.football_analytics import get_teams
 
 OUT=Path("reports/v2_acceptance/general_ai_live_qwen_shadow.json")
 QUESTIONS=[
@@ -21,6 +22,8 @@ QUESTIONS=[
      "delta","points","2023/24"),
     ("Show Arsenal's biggest away defeats in 2023/24.",
      "matches",None,"2023/24"),
+    ("give me a stack ranked table my club with most wins over the period of the database",
+     "aggregate","wins",None),
 ]
 
 
@@ -34,12 +37,14 @@ def main():
             args=evidence[0]["arguments"] if evidence else {}
             correct=bool(
                 result.get("complete") and evidence and
-                args.get("mode")==mode and season in args.get("seasons",[]) and
+                args.get("mode")==mode and (season in args.get("seasons",[]) if season is not None else not args.get("seasons",[])) and
                 (metric is None or
                  (args.get("streak") if mode=="streak" else args.get("metric"))==metric)
             )
             if mode=="matches":
                 correct=correct and args.get("venue")=="Away" and args.get("result")=="L"
+            if index==len(QUESTIONS)-1:
+                correct=correct and "Team" in args.get("group_by",[]) and args.get("direction")=="desc" and not args.get("teams",[]) and args.get("limit")==len(get_teams()) and len(evidence[0]["result"]["data"])==len(get_teams())
             outcomes.append({"case":index+1,"correct_plan":correct,
                              "route":result.get("route"),
                              "safe_trace":result.get("trace",[]),

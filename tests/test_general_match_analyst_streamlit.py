@@ -28,9 +28,7 @@ class MainAppGeneralAITests(unittest.TestCase):
             self.assertEqual(len(app.exception),0,list(app.exception))
             ai=[t for t in app.get("toggle") if t.label=="AI general match analyst (experimental)"]
             self.assertEqual(len(ai),1)
-            self.assertFalse(ai[0].value)
-            ai[0].set_value(True).run()
-            self.assertEqual(len(app.exception),0,list(app.exception))
+            self.assertTrue(ai[0].value)
             app.chat_input[0].set_value(
                 "Which teams kept the most clean sheets in 2023/24?"
             ).run()

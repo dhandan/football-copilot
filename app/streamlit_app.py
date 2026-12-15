@@ -3322,15 +3322,14 @@ with st.sidebar:
                    "ollama" if local_ollama_ready() else None)
     use_general_ai = st.toggle(
         "AI general match analyst (experimental)",
-        value=False,
+        value=ai_provider is not None,
         disabled=ai_provider is None,
         help="AI plans flexible questions across the loaded historical seasons. "
              "Python runs every calculation. Requires local Qwen via Ollama or "
              "an explicitly configured private Groq account.",
     )
     if ai_provider is None:
-        st.caption("General AI requires a local Qwen model or configured Groq. "
-                   "Facts-first V2 remains available below.")
+        st.warning("AI analyst is offline: no running local Qwen/Ollama model or authorised Groq connection was detected. General questions need an AI model; verified facts-first analysis still works for supported queries.")
     elif use_general_ai:
         st.success(f"AI analyst enabled ({'local Qwen' if ai_provider=='ollama' else 'private Groq'})")
 
@@ -3761,7 +3760,12 @@ if prompt:
                 # unreachable Ollama agent just because the narrow V2 parser
                 # does not recognise their wording.
                 if not ai_excluded:
-                    source_fallback = try_verified_source_question(prompt)
+                    try:
+                        source_fallback = try_verified_source_question(prompt)
+                    except Exception:
+                        # The optional, restricted no-model fallback must not
+                        # crash or prevent the general LLM planning route.
+                        source_fallback = None
                 if use_general_ai and ai_provider and not ai_excluded:
                     from agent.general_match_analyst import GeneralMatchAnalyst
                     if ("general_match_analyst" not in st.session_state
@@ -3797,9 +3801,18 @@ if prompt:
                     from agent.product_conversation_v2 import ProductConversation
                     if "product_v2_conversation" not in st.session_state:
                         st.session_state.product_v2_conversation = ProductConversation()
-                    result = st.session_state.product_v2_conversation.ask(
-                        prompt, thread_id="production_v2"
-                    )
+                    try:
+                        result = st.session_state.product_v2_conversation.ask(
+                            prompt, thread_id="production_v2"
+                        )
+                    except Exception:
+                        # The narrow facts-first parser can fail on unanticipated
+                        # natural language; it must not take down the chat.
+                        result = {
+                            "route": "facts_first_unavailable",
+                            "complete": False,
+                            "evidence": [],
+                        }
                     if result.get("route") == "deterministic_investigation" and result.get("complete"):
                         answer, ui_results = result["answer"], []
                         v2_verified = True
@@ -3906,9 +3919,14 @@ if prompt:
 
             except Exception as error:
 
+                # Don't mask a failed question as an unexplained generic
+                # failure. The expanded technical traceback remains private to
+                # the current session for diagnosis, never sent to the model.
                 error_message = (
-                    "I couldn't complete that "
-                    "analysis successfully."
+                    "Football Copilot could not complete this request. "
+                    "The chat or its data service encountered an error. "
+                    "Expand Technical details below for the precise cause; "
+                    "no football facts have been guessed."
                 )
 
 

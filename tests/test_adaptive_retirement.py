@@ -14,6 +14,7 @@ from scripts.gameweek_model_governance import (
 )
 from scripts.score_gw15_four_way import validate_and_score
 from scripts.gameweek_journal import publish as publish_journal
+from scripts.gameweek_adaptive_freeze import freeze as freeze_adaptive
 from scripts.score_gameweek_four_way import ROOT
 
 
@@ -41,6 +42,10 @@ class AdaptiveRetirementTests(unittest.TestCase):
         path.write_text("unapproved extra forecast")
         with self.assertRaisesRegex(ValueError,"retired"):
             require_no_adaptive_release(self.root,16)
+
+    def test_direct_generic_adaptive_freeze_refuses_gw16(self):
+        with self.assertRaisesRegex(ValueError,"retired after GW15"):
+            freeze_adaptive(self.root,16)
 
     def test_original_gw15_four_way_scores_are_unchanged(self):
         root=ROOT/"data/live"

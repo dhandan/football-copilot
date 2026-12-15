@@ -33,6 +33,17 @@ any LLM interpretation. The original season/match-count and source checks
 still apply. Only the lexical window aliases change; all numeric work remains
 in the original typed read-only football tools.
 
+## Metric-intent defect found by the new test suite
+
+A request **"Compare Man City and Man United defensively in their latest six
+matches"** correctly retrieved audited six-match goals-conceded evidence, but
+the answer's first paragraph was overwritten by a generic combined
+points/attack/defence summary. The reason was a word-boundary check in the
+existing `general_comparison_lead` that matched "defensive" but not
+"defensively". The regression forced the first paragraph to honour the
+specified defensive intent. This is an **answer usefulness and fidelity**
+correction, with **no numeric or model changes**.
+
 ## New source-backed acceptance bank
 
 `tests/test_v2_natural_window_paraphrases.py` adds 17 named cases not present

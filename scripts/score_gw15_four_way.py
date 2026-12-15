@@ -20,10 +20,10 @@ MODELS={
 }
 
 
-def validate_and_score(frozen, adaptive, results):
-    if len(frozen)!=10 or len(adaptive)!=10 or len(results)!=10:
+def validate_and_score(frozen, adaptive, results, gameweek=15):
+    if len(frozen)!=10 or (adaptive is not None and len(adaptive)!=10) or len(results)!=10:
         raise ValueError("Expected exactly ten fixtures in every table")
-    for d in (frozen,adaptive,results):
+    for d in (frozen,results) + ((adaptive,) if adaptive is not None else ()):
         if not set(KEYS).issubset(d):
             raise ValueError("Missing fixture identity")
         if d.duplicated(KEYS).any():
@@ -45,7 +45,7 @@ def validate_and_score(frozen, adaptive, results):
              np.where(results["ActualHomeGoals"]<results["ActualAwayGoals"],"A","D"))
     if not np.array_equal(expected,results["ActualResultCode"].to_numpy()):
         raise ValueError("Actual outcome not consistent with final score")
-    for label,d in (("adaptive",adaptive),("results",results)):
+    for label,d in (("results",results),) + ((("adaptive",adaptive),) if adaptive is not None else ()):
         check=frozen[KEYS].merge(d[KEYS],on=KEYS,how="outer",indicator=True)
         if len(check)!=10 or not check["_merge"].eq("both").all():
             raise ValueError("Fixture identities mismatch: "+label)
@@ -53,6 +53,8 @@ def validate_and_score(frozen, adaptive, results):
     actual=np.array([OUTCOMES[actual_map.loc[tuple(row)]] for row in frozen[KEYS].itertuples(index=False,name=None)])
     frames=[]
     for name, cols in MODELS.items():
+        if name.startswith("Adaptive") and adaptive is None:
+            continue
         source=adaptive.set_index(KEYS).loc[
             pd.MultiIndex.from_frame(frozen[KEYS])].reset_index() if name.startswith("Adaptive") else frozen
         if not set(cols).issubset(source):
@@ -145,9 +147,10 @@ def validate_and_score(frozen, adaptive, results):
             AwayGoalMAE=float(data["AwayGoalMAE"].mean())
                 if "AwayGoalMAE" in data and approach=="Model2_v1.0" else np.nan))
     grouped=grouped.merge(pd.DataFrame(diagnostics),on="Approach",validate="one_to_one")
-    grouped.insert(0,"Gameweek",15)
-    if len(grouped)!=4 or not grouped["Matches"].eq(10).all():
-        raise RuntimeError("Four-way GW15 summary incomplete")
+    grouped.insert(0,"Gameweek",gameweek)
+    expected_approaches = 4 if adaptive is not None else 3
+    if len(grouped)!=expected_approaches or not grouped["Matches"].eq(10).all():
+        raise RuntimeError("Incomplete pre-registered approach summary")
     return scores, grouped
 
 

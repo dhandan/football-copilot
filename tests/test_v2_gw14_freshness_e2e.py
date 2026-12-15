@@ -21,6 +21,23 @@ APP=ROOT/"app/streamlit_app.py"
 PREVIEW=ROOT/"app/v2_groq_preview.py"
 
 
+def latest_complete_snapshot():
+    """Use the highest fully finished source GW, not a pinned release number."""
+    snapshots=[]
+    for path in sorted(RESULTS.glob("2026_27_gw??_results.csv")):
+        d=pd.read_csv(path)
+        gw=int(path.stem.split("_gw")[1].split("_")[0])
+        if (len(d)==10 and d.Status.eq("FINISHED").all()
+                and d.Gameweek.eq(gw).all() and not d.FixtureId.duplicated().any()
+                and d.ActualHomeGoals.notna().all() and d.ActualAwayGoals.notna().all()):
+            snapshots.append((gw,d))
+    if not snapshots:
+        raise AssertionError("No fully verified completed source gameweek")
+    gw,latest=max(snapshots,key=lambda r:r[0])
+    return gw,str(latest.FixtureDate.max()),pd.to_datetime(
+        latest.ResultTimestamp,utc=True,errors="coerce").max().isoformat()
+
+
 def independent_last_ten(team):
     """Recompute source totals from saved FPL results, not the V2 form helper."""
     all_games=[]
@@ -54,23 +71,24 @@ def independent_last_ten(team):
 
 class GW14CurrentSeasonAppAcceptance(unittest.TestCase):
     def test_source_freshness_direct_tool_and_gw14_actual_match(self):
-        latest=pd.read_csv(RESULTS/"2026_27_gw14_results.csv")
-        self.assertEqual(len(latest),10)
-        self.assertTrue(latest.Status.eq("FINISHED").all())
-        captured=pd.to_datetime(latest.ResultTimestamp,utc=True).max().isoformat()
-        self.assertEqual(str(latest.FixtureDate.max()),"2026-12-06")
+        gw,last_date,captured=latest_complete_snapshot()
+        # Keep GW14 archived evidence intact independently of the evolving newest GW.
+        original=pd.read_csv(RESULTS/"2026_27_gw14_results.csv")
+        self.assertEqual(len(original),10)
+        self.assertTrue(original.Status.eq("FINISHED").all())
+        self.assertEqual(str(original.FixtureDate.max()),"2026-12-06")
         for team in ("Chelsea","Liverpool","Man United","Man City"):
             actual=independent_last_ten(team)
             result=form_summary(team,10,season="2026/27")
-            self.assertEqual(result["latest_completed_gameweek"],14)
-            self.assertEqual(result["latest_result_date"],"2026-12-06")
+            self.assertEqual(result["latest_completed_gameweek"],gw)
+            self.assertEqual(result["latest_result_date"],last_date)
             self.assertEqual(result["result_snapshot_as_of_utc"],captured)
             self.assertEqual(result["previous_season_matches_used"],0)
-            self.assertIn(14,actual["Gameweeks"])
+            self.assertIn(gw,actual["Gameweeks"])
             for key in ("Played","GoalsFor","GoalsAgainst","Points"):
                 self.assertEqual(int(result["data"][0][key]),actual[key],
                                  f"{team} {key}")
-        self.assertIn("GW14",str((RESULTS/"2026_27_gw14_results.csv").name).upper())
+        self.assertGreaterEqual(gw,14)
 
     def test_2026_27_conversation_has_freshness_in_visible_answer(self):
         bot=ProductConversation()
@@ -78,9 +96,9 @@ class GW14CurrentSeasonAppAcceptance(unittest.TestCase):
                        thread_id="gw14-freshness")
         self.assertTrue(answer["complete"],answer["trace"])
         self.assertEqual(answer["route"],"deterministic_investigation")
-        self.assertEqual(answer["freshness"]["latest_completed_gameweek"],14)
-        self.assertIn("Latest archived completed gameweek: GW14",answer["answer"])
-        self.assertIn("2026-12-07T17:53:45",answer["answer"])
+        self.assertEqual(answer["freshness"]["latest_completed_gameweek"],latest_complete_snapshot()[0])
+        self.assertIn(f"Latest archived completed gameweek: GW{latest_complete_snapshot()[0]}",answer["answer"])
+        self.assertIn(latest_complete_snapshot()[2],answer["answer"])
         self.assertIn("not a live feed",answer["answer"])
         self.assertEqual(answer["planner_requests"],0)
         rows={e["arguments"]["team"]:e["result"]["data"][0]
@@ -96,7 +114,7 @@ class GW14CurrentSeasonAppAcceptance(unittest.TestCase):
                        thread_id="historical-isolation")
         self.assertTrue(answer["complete"],answer["trace"])
         self.assertIn("Historical season: 2023/24",answer["answer"])
-        self.assertNotIn("Latest archived completed gameweek: GW14",answer["answer"])
+        self.assertNotIn("Latest archived completed gameweek: GW",answer["answer"])
         self.assertIsNone(answer.get("freshness"))
 
     def test_streamlit_production_current_gw14_freshness_visible_outside_expander(self):
@@ -108,8 +126,8 @@ class GW14CurrentSeasonAppAcceptance(unittest.TestCase):
         self.assertEqual(len(app.exception),0,list(app.exception))
         messages=app.session_state["conversation"]
         self.assertTrue(messages[-1]["v2_verified"])
-        self.assertIn("Latest archived completed gameweek: GW14",messages[-1]["content"])
-        self.assertTrue(any("GW14" in element.value for element in app.markdown))
+        self.assertIn(f"Latest archived completed gameweek: GW{latest_complete_snapshot()[0]}",messages[-1]["content"])
+        self.assertTrue(any(f"GW{latest_complete_snapshot()[0]}" in element.value for element in app.markdown))
         self.assertTrue(any(e.label=="Verified statistics and sources"
                             for e in app.get("expander")))
         self.assertEqual(app.session_state["debug_info"][-1]["routing"],
@@ -124,9 +142,9 @@ class GW14CurrentSeasonAppAcceptance(unittest.TestCase):
             ).run()
             self.assertEqual(len(app.exception),0,list(app.exception))
             messages=app.session_state["v2_private_messages"]
-            self.assertIn("Latest archived completed gameweek: GW14",messages[-1]["content"])
+            self.assertIn(f"Latest archived completed gameweek: GW{latest_complete_snapshot()[0]}",messages[-1]["content"])
             self.assertIn("0 Groq request",messages[-1]["status"])
-            self.assertTrue(any("GW14" in x.value for x in app.markdown))
+            self.assertTrue(any(f"GW{latest_complete_snapshot()[0]}" in x.value for x in app.markdown))
 
     def test_conversational_followup_preserves_current_freshness(self):
         bot=ProductConversation()
@@ -135,8 +153,8 @@ class GW14CurrentSeasonAppAcceptance(unittest.TestCase):
         self.assertTrue(first["complete"])
         second=bot.ask("What about Liverpool?",thread_id="current-chain")
         self.assertTrue(second["complete"],second["trace"])
-        self.assertEqual(second["freshness"]["latest_completed_gameweek"],14)
-        self.assertIn("Latest archived completed gameweek: GW14",second["answer"])
+        self.assertEqual(second["freshness"]["latest_completed_gameweek"],latest_complete_snapshot()[0])
+        self.assertIn(f"Latest archived completed gameweek: GW{latest_complete_snapshot()[0]}",second["answer"])
         self.assertEqual([e["arguments"] for e in second["evidence"]
                           if e["tool"]=="form_summary"],
                          [{"team":"Liverpool","games":10}])

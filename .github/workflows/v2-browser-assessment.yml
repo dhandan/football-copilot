@@ -1,0 +1,60 @@
+name: V2 formal actual-browser assessment (Chromium, no remote LLM)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/evaluate_v2_chromium_browser.py'
+      - '.github/workflows/v2-browser-assessment.yml'
+      - 'docs/v2/V2_BROWSER_FORMAL_ASSESSMENT_2026-12-15.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  real-browser-localhost:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      FOOTBALL_GROQ_ENABLED: '0'
+      FOOTBALL_V2_FACTS_FIRST: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install repository runtime and isolated browser test dependency
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements-cloud.txt
+          python -m pip install --disable-pip-version-check playwright
+          python -m playwright install --with-deps chromium
+      - name: Start private V2 Streamlit on localhost only
+        run: |
+          python -m streamlit run app/v2_groq_preview.py \
+            --server.address 127.0.0.1 --server.port 8501 \
+            --server.headless true --browser.gatherUsageStats false > /tmp/v2-streamlit.log 2>&1 &
+          echo $! > /tmp/v2-streamlit.pid
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:8501/_stcore/health >/dev/null; then
+              echo 'Private V2 Streamlit localhost health ready'
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/v2-streamlit.log
+          exit 1
+      - name: Execute real Chromium UI journey and write safe assessment metadata
+        run: python -m scripts.evaluate_v2_chromium_browser
+      - name: Confirm no football sources or tracked files changed
+        run: |
+          python scripts/validate_project.py
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Save anonymised browser assessment only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v2-chromium-formal-assessment
+          path: reports/v2_acceptance/v2_chromium_browser_assessment.json
+          if-no-files-found: warn
+          retention-days: 90

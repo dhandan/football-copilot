@@ -34,7 +34,7 @@ class UserComplaintSourceAcceptance(unittest.TestCase):
         self.assertTrue(all(int(x["MetricValue"])>=int(rows[-1]["MetricValue"]) for x in rows))
         self.assertEqual(rows[0]["MetricValue"],
                          max(x["MetricValue"] for x in rows))
-        self.assertIn("ALL loaded historical seasons",result["answer"])
+        self.assertIn("all loaded seasons",result["answer"])
         self.assertEqual(result["planner_requests"],0)
 
     def test_explicit_historical_streak_without_model(self):

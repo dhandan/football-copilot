@@ -1,5 +1,10 @@
 # Football Copilot
 
+## Adaptive v1.0 formally retired before GW16 — 15 December 2026
+
+[Issue #41 decision and exact 80-fixture evidence](docs/model_governance/ADAPTIVE_V1_RETIREMENT_2026-12-15.md): retire the active weekly adaptive shadow from GW16. Across 80 same fixtures, adaptive and fixed 40/60 agreed on **80/80** 1X2 choices (both 36/80 correct), while adaptive's LL/Brier were marginally worse. The original GW8–GW15 80-match data remain immutable and the comparison stays available. **GW16+ runs three active forecast comparisons**: Model2 benchmark, fixed 40/60 provisional primary and market-only external comparator. No blend retuning, model promotion, or changed historical result. The original ≥56% OOT hurdle remains unmet.
+
+
 ## Unified gameweek release process — 15 December 2026
 
 The [five-stage reusable official workflow](docs/gameweeks/UNIFIED_RELEASE.md) is implemented under [issue #8](https://github.com/dhandan/football-copilot/issues/8): source-safe freeze, complete FPL results, independent external verification, four-way scoring and immutable cumulative roll-forward. Each stage creates an audited GitHub PR and refuses incomplete or duplicate releases. This is **infrastructure**, not a completed GW16 official capture. The external provider check remains strictly fail-closed; ESPN was inaccessible and an alternative independent feed was 3/10 matches short for the archived GW15 live check. No new model promotion, tuning or past forecast updates. Original adaptive v1.0 remains unpromoted pending #41.

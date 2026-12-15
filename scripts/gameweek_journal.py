@@ -7,6 +7,7 @@ from pathlib import Path
 import pandas as pd
 import numpy as np
 from scripts.gameweek_release_gate import fixture_keys, timestamp
+from scripts.gameweek_model_governance import adaptive_eligible, require_no_adaptive_release
 
 
 def publish(root: Path, gameweek: int):
@@ -16,25 +17,28 @@ def publish(root: Path, gameweek: int):
     out = root / "docs/gameweeks" / f"GW{gameweek:02d}.md"
     if out.exists():
         raise FileExistsError("Gameweek journal already published; never rewrite")
+    require_no_adaptive_release(root, gameweek)
     sources = {
         "Model2": live / "predictions" / f"{prefix}_predictions.csv",
         "Fixed": live / "challenger_predictions" / f"{prefix}_market_shadow_predictions.csv",
-        "Adaptive": live / "challenger_predictions" / f"{prefix}_adaptive_confidence_v1.csv",
     }
     markets = list((live / "market").glob(f"{prefix}_opening_market_official_*.csv"))
     if len(markets) != 1:
         raise ValueError("Exactly one official market capture mandatory")
     sources["Market"] = markets[0]
+    if adaptive_eligible(gameweek):
+        sources["Adaptive"] = live / "challenger_predictions" / f"{prefix}_adaptive_confidence_v1.csv"
     data = {name: pd.read_csv(path) for name, path in sources.items()}
     keys = {name: fixture_keys(df.to_dict("records"), gameweek) for name, df in data.items()}
     if any(k != keys["Model2"] for k in keys.values()):
         raise ValueError("Four-way fixture join not identical")
-    model, fixed, adaptive, market = (data[n] for n in ("Model2","Fixed","Adaptive","Market"))
+    model, fixed, market = (data[n] for n in ("Model2","Fixed","Market"))
+    adaptive = data.get("Adaptive")
     if set(model.ModelVersion) != {"Model2_v1.0"} or set(fixed.ChallengerVersion) != {"Model2_OpeningMarket_40_60_v1.0"}:
         raise ValueError("Frozen model versions changed")
     if not model.ForecastRole.eq("Benchmark").all() or not fixed.ForecastRole.eq("ProvisionalChampion").all():
         raise ValueError("Unexpected forecast governance roles")
-    if not adaptive.ForecastRole.eq("ProspectiveChallenger").all() or not adaptive.ExperimentVersion.eq("AdaptiveMarketConfidence_v1.0").all():
+    if adaptive is not None and (not adaptive.ForecastRole.eq("ProspectiveChallenger").all() or not adaptive.ExperimentVersion.eq("AdaptiveMarketConfidence_v1.0").all()):
         raise ValueError("Unapproved adaptive change")
     if not fixed.ModelWeight.eq(.4).all() or not fixed.MarketWeight.eq(.6).all():
         raise ValueError("Fixed 40/60 weights changed")
@@ -44,20 +48,20 @@ def publish(root: Path, gameweek: int):
     merged = model.merge(fixed[core + ["ShadowHomeProbability","ShadowDrawProbability","ShadowAwayProbability",
                                           "MarketHomeProbability","MarketDrawProbability","MarketAwayProbability","BookmakerCount"]],
                          on=core,validate="one_to_one")
-    merged = merged.merge(adaptive[core + ["HomeProbability","DrawProbability","AwayProbability"]],
-                          on=core,validate="one_to_one")
+    if adaptive is not None:
+        merged = merged.merge(adaptive[core + ["HomeProbability","DrawProbability","AwayProbability"]],
+                              on=core,validate="one_to_one")
     merged = merged.sort_values(["KickoffUTC","HomeTeam"])
-    m = merged[["HomeWinProbability","DrawProbability_x","AwayWinProbability"]].to_numpy(dtype=float)/100 if "DrawProbability_x" in merged else None
-    # Pandas suffixes the Model2 draw probability because adaptive uses the same name.
-    if m is None:
-        raise ValueError("Model2 draw column not found after four-way join")
+    draw_column = "DrawProbability_x" if adaptive is not None else "DrawProbability"
+    m = merged[["HomeWinProbability",draw_column,"AwayWinProbability"]].to_numpy(dtype=float)/100
     m = m/m.sum(axis=1,keepdims=True)
     k = merged[["MarketHomeProbability","MarketDrawProbability","MarketAwayProbability"]].to_numpy(dtype=float)
     z = merged[["ShadowHomeProbability","ShadowDrawProbability","ShadowAwayProbability"]].to_numpy(dtype=float)
-    a = merged[["HomeProbability","DrawProbability_y","AwayProbability"]].to_numpy(dtype=float)
+    a = (merged[["HomeProbability","DrawProbability_y","AwayProbability"]].to_numpy(dtype=float)
+         if adaptive is not None else None)
     if not (np.isfinite(z).all() and np.allclose(z,.4*m+.6*k,atol=1e-7) and np.allclose(z.sum(axis=1),1,atol=1e-8)):
         raise ValueError("Unreconciled frozen 40/60 probabilities")
-    if not (np.isfinite(a).all() and np.allclose(a.sum(axis=1),1,atol=1e-8)):
+    if a is not None and not (np.isfinite(a).all() and np.allclose(a.sum(axis=1),1,atol=1e-8)):
         raise ValueError("Unreconciled adaptive probabilities")
     lookup = {name:df.set_index(core) for name,df in data.items()}
     for row in merged.itertuples():
@@ -69,7 +73,8 @@ def publish(root: Path, gameweek: int):
     picks = lambda p: names[int(np.argmax(p))]
     rows=[]
     for i,row in enumerate(merged.itertuples()):
-        rows.append(f"| {row.FixtureDate} {row.FixtureTime} | {row.HomeTeam} vs {row.AwayTeam} | {row.MostLikelyScore} | {picks(m[i])} | {picks(k[i])} | {picks(z[i])} | {picks(a[i])} | {z[i,0]*100:.2f}% / {z[i,1]*100:.2f}% / {z[i,2]*100:.2f}% |")
+        extra = f" {picks(a[i])} |" if a is not None else ""
+        rows.append(f"| {row.FixtureDate} {row.FixtureTime} | {row.HomeTeam} vs {row.AwayTeam} | {row.MostLikelyScore} | {picks(m[i])} | {picks(k[i])} | {picks(z[i])} |{extra} {z[i,0]*100:.2f}% / {z[i,1]*100:.2f}% / {z[i,2]*100:.2f}% |")
     t24 = int(model.T24Eligible.astype(str).str.lower().isin(("true","1")).sum())
     lead = float(pd.to_numeric(model.LeadHours).min())
     cold = int(model.ColdStartUsed.astype(str).str.lower().isin(("true","1")).sum())
@@ -80,7 +85,7 @@ def publish(root: Path, gameweek: int):
 
 - Model2 v1.0: **benchmark**; fixed 40/60: **provisional primary**.
 - UK market-only: **external comparator, not a promotion candidate**.
-- Adaptive v1.0: **registered unpromoted shadow**, pending issue #41 decision.
+- Adaptive v1.0: **retired after GW15; no GW16+ adaptive forecast**. GW8–GW15 remains immutable history.
 - First fixture minimum lead: **{lead:.2f} hours**; T−24 eligibility: **{t24}/10**; cold starts: **{cold}/10**.
 - UK market complete bookmaker counts: **{bks}** per fixture. Captured odds are *live UK market at snapshot time*, not necessarily opening odds.
 
@@ -92,15 +97,15 @@ def publish(root: Path, gameweek: int):
 The modal exact score and highest-probability H/D/A are **different metrics**.
 Fixed probabilities shown in order Home / Draw / Away.
 
-| Date/time (UK) | Fixture | Model2 modal score | Model2 H/D/A | Market H/D/A | Fixed H/D/A | Adaptive H/D/A | Fixed probabilities |
-|---|---|---|---|---|---|---|---|
+| Date/time (UK) | Fixture | Model2 modal score | Model2 H/D/A | Market H/D/A | Fixed H/D/A |{(" Adaptive H/D/A |" if adaptive is not None else "")} Fixed probabilities |
+|---|---|---|---|---|---|{("---|" if adaptive is not None else "")}---|
 """ + "\n".join(rows) + f"""
 
 ## Mandatory post-match requirements
 
 Independently verify all ten final FPL scores with at least two actual published
 results sources and document each fixture in `reports/gw{gameweek:02d}_independent_results_manifest.json`.
-Only then run the complete ten-match four-way evaluation; update equal-sample
+Only then run the complete ten-match evaluation of the registered active approaches; update equal-sample
 cumulative comparisons, the season tracker, V2 freshness acceptance, source index,
 model card and sprint issue. Do **not** overwrite any frozen snapshot or re-tune
 weights retrospectively. This journal records **pre-match only**.

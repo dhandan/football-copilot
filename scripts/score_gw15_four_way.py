@@ -155,7 +155,7 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--gameweek",type=int,default=15)
     args=parser.parse_args()
-    if args.gameweek!=14:
+    if args.gameweek!=15:
         raise ValueError("Only GW15 supported")
     d=ROOT/"data/live"
     prefix="2026_27_gw15"

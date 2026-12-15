@@ -14,11 +14,31 @@ import json
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
+import pandas as pd
 
 from agent.product_conversation_v2 import ProductConversation
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"reports/v2_acceptance"
+
+
+def latest_verified_gameweek():
+    """Latest complete source GW, not a fixed project maturity milestone."""
+    latest=[]
+    for path in (ROOT/"data/live/results").glob("2026_27_gw??_results.csv"):
+        frame=pd.read_csv(path)
+        gw=int(path.stem.split("_gw")[1].split("_")[0])
+        if (len(frame)==10 and frame.Status.eq("FINISHED").all()
+                and frame.Gameweek.eq(gw).all()
+                and frame.ActualHomeGoals.notna().all()
+                and frame.ActualAwayGoals.notna().all()):
+            latest.append(gw)
+    if not latest:
+        raise ValueError("No completed verified current-season result snapshots")
+    return max(latest)
+
+
+LATEST_GW=latest_verified_gameweek()
 LIVE="deterministic_investigation"
 FULL="verified_full_season"
 UNSUPPORTED="unsupported"
@@ -117,9 +137,9 @@ def _facts(result,route,teams,window,season):
                         errors.append("historical form season mismatch")
                 else:
                     f=result.get("freshness")
-                    if not f or f.get("latest_completed_gameweek")!=14:
-                        errors.append("GW14 latest completed source not surfaced")
-                    if "GW14" not in result.get("answer",""):
+                    if not f or f.get("latest_completed_gameweek")!=LATEST_GW:
+                        errors.append(f"GW{LATEST_GW} latest completed source not surfaced")
+                    if f"GW{LATEST_GW}" not in result.get("answer",""):
                         errors.append("current-season freshness invisible")
         if route==FULL:
             text=result.get("answer","")
@@ -176,7 +196,7 @@ def main():
     report={
         "benchmark":"V2 40 realistic queries (offline reproducible facts-first, no live Groq)",
         "season":"2026/27",
-        "source_ceiling":"GW14 repository snapshot through 2026-12-06; no claim of live deployment",
+        "source_ceiling":f"GW{LATEST_GW} verified repository result files; no claim of live deployment",
         "date_utc":datetime.now(timezone.utc).isoformat(),
         "cases":40,
         "verified_acceptance_passed":passed,
@@ -206,7 +226,7 @@ def main():
     md.extend(["","## Interpretation",
       "- A safe unsupported answer counts as a *passed boundary test*, not as capability coverage.",
       "- Factual totals and team/season/window references are checked against tool evidence.",
-      "- Current-season source ceiling is GW14; newer releases require fresh result ingestion.",
+      f"- Current-season source ceiling is GW{LATEST_GW}; newer releases require verified result ingestion.",
       "- Headless actual Streamlit entrypoint interaction is tested separately in the V2 suite.",
       "- Deployed Codespaces/Groq reliability is **not** assessed by this benchmark.",
       ""])

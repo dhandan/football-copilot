@@ -105,9 +105,13 @@ class GW14PostmatchIntegrityTests(unittest.TestCase):
         self.assertEqual(int(later.loc["Adaptive","Correct"]),31)
         self.assertEqual(int(later.loc["Model 2","Correct"]),30)
         season=pd.read_csv(LIVE/"evaluations/2026_27_season_performance.csv")
-        self.assertEqual(season.Gameweek.tolist(),list(range(1,15)))
-        self.assertEqual(int(season.iloc[-1].ModelCorrect),1)
-        self.assertEqual(int(season.iloc[-1].ActualDraws),5)
+        # Historical GW14 archive must remain unchanged even after the
+        # live season tracker legitimately gains GW15, GW16, and later rows.
+        self.assertEqual(season.Gameweek.tolist()[:14],list(range(1,15)))
+        self.assertEqual(len(set(season.Gameweek)),len(season))
+        gw14=season.loc[season.Gameweek.eq(14)].iloc[0]
+        self.assertEqual(int(gw14.ModelCorrect),1)
+        self.assertEqual(int(gw14.ActualDraws),5)
 
 if __name__=="__main__":
     unittest.main()

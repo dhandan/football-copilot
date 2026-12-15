@@ -56,9 +56,14 @@ jobs:
           rows=pd.read_csv(p/"evaluations/2026_27_gw06_gw14_comparable_fixture_scores.csv")
           tracker=pd.read_csv(p/"evaluations/2026_27_season_performance.csv")
           assert len(scores)==4 and scores.Matches.eq(10).all()
-          assert len(rows)==340 and len(tracker)==14
+          assert len(rows)==340 and len(tracker)>=14
+          assert not tracker.Gameweek.duplicated().any()
           assert set(cumul.loc[cumul.Window.eq("GW6-GW14"),"Matches"])=={90}
           assert set(cumul.loc[cumul.Window.eq("GW8-GW14"),"Matches"])=={70}
-          assert tracker.Gameweek.tolist()==list(range(1,15))
+          # Validate GW14's historical *prefix* without preventing the tracker
+          # from adding GW15 and later completed gameweeks.
+          assert tracker.Gameweek.tolist()[:14]==list(range(1,15))
+          assert int(tracker.loc[tracker.Gameweek.eq(14),'ModelCorrect'].iloc[0])==1
+          assert int(tracker.loc[tracker.Gameweek.eq(14),'ActualDraws'].iloc[0])==5
           print("GW14 final postmatch archived integrity, provenance, official freeze and 90/70 matches: PASS")
           PY

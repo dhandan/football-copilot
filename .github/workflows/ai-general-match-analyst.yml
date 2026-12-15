@@ -1,0 +1,49 @@
+name: General AI football analyst — typed plans and real historical data
+
+on:
+  push:
+    branches: [feature/ai-general-match-analyst]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'agent/general_match_analyst.py'
+      - 'app/v2_groq_preview.py'
+      - 'app/streamlit_app.py'
+      - 'scripts/launch_general_ai.sh'
+      - 'tests/test_general_match_analyst.py'
+      - 'tests/test_general_match_analyst_streamlit.py'
+      - '.github/workflows/ai-general-match-analyst.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  general-analyst-acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      FOOTBALL_GROQ_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install pinned free cloud dependencies
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements-cloud.txt
+          python -m pip check
+      - name: Compile bounded planner, preview app and shell launcher
+        run: |
+          python -m py_compile agent/general_match_analyst.py app/v2_groq_preview.py app/streamlit_app.py
+          bash -n scripts/launch_general_ai.sh
+      - name: General unseen analysis plans executed against real DuckDB
+        run: python -m unittest tests.test_general_match_analyst tests.test_general_match_analyst_streamlit -v
+      - name: Preserve existing V2 chat and production interface
+        run: python -m unittest tests.test_v2_preview_telemetry_app tests.test_v2_release_app tests.test_v2_product_conversation tests.test_v2_natural_window_paraphrases -v
+      - name: Validate original 40-question factual contract
+        run: python -m scripts.evaluate_v2_realworld_40
+      - name: Check original sources and prediction files unchanged
+        run: |
+          python scripts/validate_project.py
+          test -z "$(git status --porcelain --untracked-files=no)"

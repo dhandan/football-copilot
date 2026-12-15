@@ -11,7 +11,7 @@ def publish(root: Path, gameweek: int, phase: str):
               f"[Frozen GW{gameweek:02d} journal](docs/gameweeks/GW{gameweek:02d}.md). "
               f"Ten pre-match fixtures and genuine odds were frozen at their real timestamps; "
               f"the fixed 40/60 remains provisional primary, Model2 benchmark, market-only external, "
-              f"adaptive unpromoted shadow. **No actual results yet.**\n\n")
+              f"adaptive v1.0 retired after GW15. **No actual results yet.**\n\n")
     else:
         body=(f"## GW{gameweek:02d} official post-match release\n\n"
               f"[Full source-audited GW{gameweek:02d} retrospective](docs/gameweeks/GW{gameweek:02d}_POSTMATCH.md), "

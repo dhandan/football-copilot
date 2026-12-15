@@ -20,7 +20,7 @@ OUT = Path("reports/v2_acceptance/v2_chromium_browser_assessment.json")
 
 def wait_messages(page, n):
     page.wait_for_function(
-        "(n) => document.querySelectorAll('[data-testid=\\\"stChatMessage\\\"]').length >= n",
+        '(n) => document.querySelectorAll("[data-testid=stChatMessage]").length >= n',
         arg=n, timeout=65000,
     )
 
@@ -78,7 +78,7 @@ def run():
             # Explicit reset must clear prior context and visible session metrics.
             page.get_by_role("button", name="Clear conversation", exact=True).click()
             page.wait_for_function(
-                "() => document.querySelectorAll('[data-testid=\\\"stChatMessage\\\"]').length === 0",
+                '() => document.querySelectorAll("[data-testid=stChatMessage]").length === 0',
                 timeout=20000,
             )
             checks["reset_clears_chat"] = True

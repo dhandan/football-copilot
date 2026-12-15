@@ -354,6 +354,75 @@ def plan_from_llm(question: str, previous: dict | None=None, provider: str="groq
     return plan
 
 
+def validate_question_alignment(question: str, plan: Plan,
+                                previous: dict | None = None):
+    """Reject invented source filters; never claim typed JSON alone proves intent.
+
+    This guard only checks filters and mandatory ranking semantics. It does
+    not generate plans from keywords or calculate results. All values still
+    originate in the LLM's plan, then a separately validated SQL compiler.
+    """
+    import re
+    text = question.lower()
+    prev = previous or {}
+    prev_queries = prev.get("queries", []) if isinstance(prev, dict) else []
+    allowed_previous = [q for q in prev_queries if isinstance(q, dict)]
+    explicit_seasons = {
+        f"{year}/{int(end)%100:02d}"
+        for year, end in re.findall(
+            r"\b(20\d{2})\s*[/\-]\s*(20\d{2}|\d{2})\b", question
+        )
+    }
+    for q in plan.queries:
+        data = q.model_dump(exclude_none=True)
+        if explicit_seasons and set(q.seasons) != explicit_seasons:
+            raise ValueError("AI omitted or invented a requested historical season")
+        if not explicit_seasons and q.seasons and not any(
+            set(q.seasons).issubset(set(p.get("seasons") or []))
+            for p in allowed_previous
+        ):
+            raise ValueError("AI introduced an unrequested historical season")
+        def previous_had(key,value):
+            return any(p.get(key) == value for p in allowed_previous)
+        if q.venue and q.venue.lower() not in text and not previous_had("venue",q.venue):
+            raise ValueError("AI invented a venue restriction")
+        if q.result is not None:
+            if q.mode in ("streak","delta"):
+                raise ValueError("AI applied an outcome filter that invalidates streak/delta")
+            accepted={
+                "W":r"\b(?:win|wins|won|victor(?:y|ies))\b",
+                "D":r"\b(?:draw|draws|drawn|tie|ties)\b",
+                "L":r"\b(?:loss|losses|lost|defeat|defeats)\b",
+            }[q.result]
+            if not re.search(accepted,text) and not previous_had("result",q.result):
+                raise ValueError("AI invented an outcome filter")
+        for key, value in (("from_date",q.from_date),("to_date",q.to_date)):
+            if value and value not in question and not previous_had(key,value):
+                raise ValueError("AI invented exact date boundaries")
+        for candidate in q.opponents:
+            if candidate.lower() not in text and not any(
+                candidate in p.get("opponents",[]) for p in allowed_previous
+            ):
+                raise ValueError("AI introduced an unrequested opponent")
+        for candidate in q.teams:
+            if candidate.lower() not in text and not any(
+                candidate in p.get("teams",[]) for p in allowed_previous
+            ):
+                raise ValueError("AI invented a team")
+        if (q.mode=="aggregate" and q.group_by and
+                "Opponent" in q.group_by and not
+                re.search(r"\b(?:opponent|opposition|against)\b",text)):
+            raise ValueError("AI grouped by opposing teams when user did not ask")
+        if q.mode=="streak" and re.search(r"\bunbeaten\b",text) and q.streak!="unbeaten":
+            raise ValueError("AI selected the wrong streak definition")
+        if q.mode=="matches" and re.search(r"\b(?:defeat|defeats|loss|losses)\b",text):
+            if q.result!="L":
+                raise ValueError("AI did not restrict requested defeats to losses")
+            if re.search(r"\b(?:biggest|heaviest|worst)\b",text) and (
+                    q.sort_by!="GoalDifference" or q.direction!="asc"):
+                raise ValueError("AI did not rank defeats by actual goal margin")
+
+
 class GeneralMatchAnalyst:
     def __init__(self, planner=None, provider="groq"):
         self.planner=planner
@@ -366,6 +435,7 @@ class GeneralMatchAnalyst:
             plan=(self.planner(question,old) if self.planner else
                   plan_from_llm(question,old,provider=self.provider))
             validated=plan if isinstance(plan,Plan) else Plan.model_validate(plan)
+            validate_question_alignment(question,validated,old)
             evidence=execute_plan(validated)
             self.context[thread_id]=validated.model_dump()
             tools=[{"tool":"general_match_query","arguments":item["query"],

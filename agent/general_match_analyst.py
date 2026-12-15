@@ -373,7 +373,40 @@ def validate_question_alignment(question: str, plan: Plan,
             r"\b(20\d{2})\s*[/\-]\s*(20\d{2}|\d{2})\b", question
         )
     }
+    required_metrics = set()
+    metric_cues = (
+        (r"\bclean sheets?\b", "clean_sheets"),
+        (r"\b(?:points?|pts)\b", "points"),
+        (r"\b(?:wins?|victor(?:y|ies))\b", "wins"),
+        (r"\b(?:goals? scored|scored goals?|goals? for)\b", "goals_for"),
+        (r"\b(?:goals? conceded|conceded goals?|goals? against)\b",
+         "goals_against"),
+    )
+    for pattern, name in metric_cues:
+        if re.search(pattern,text):
+            required_metrics.add(name)
+    computed_metrics = {q.metric for q in plan.queries
+                        if q.mode in ("aggregate","delta")}
+    if required_metrics and not required_metrics.issubset(computed_metrics):
+        # A run-list or explicit match-list may answer a question about wins
+        # without aggregating. This exception never changes the requested
+        # metric inside an aggregate or season-over-season analysis.
+        list_only = all(q.mode in ("matches","streak") for q in plan.queries)
+        if not list_only:
+            raise ValueError("AI failed to calculate an explicitly requested metric")
     for q in plan.queries:
+        if q.mode in ("aggregate","delta") and re.search(
+            r"\b(?:most|highest|largest|greatest)\b", text
+        ) and q.direction != "desc":
+            raise ValueError("AI reversed an explicit maximum ranking")
+        if q.mode == "streak" and re.search(
+            r"\b(?:longest|most consecutive)\b", text
+        ) and q.direction != "desc":
+            raise ValueError("AI reversed an explicit longest-run ranking")
+        if q.mode == "delta" and re.search(
+            r"\b(?:improved most|biggest improvement)\b", text
+        ) and q.direction != "desc":
+            raise ValueError("AI reversed a requested improvement ranking")
         data = q.model_dump(exclude_none=True)
         if explicit_seasons and set(q.seasons) != explicit_seasons:
             raise ValueError("AI omitted or invented a requested historical season")

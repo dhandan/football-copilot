@@ -1,5 +1,12 @@
 # Football Copilot
 
+## GW15 independently verified retrospective — Tuesday 15 December 2026
+
+[**GW15 full ten-result, ten-fixture four-way retrospective and exact frozen model picks**](gameweeks/GW15.md), backed by original [FPL official full-time results](../data/live/results/2026_27_gw15_results.csv), [two published scoreboards plus Football-Data](../reports/gw15_independent_results_manifest.json) and [successful immutable postmatch run](https://github.com/dhandan/football-copilot/actions/runs/49505618635). All ten fixtures, original frozen FPL IDs, dates/times, home/away scores and independent sources reconcile; **0/10 fixture kickoff changes**. All approaches **5/10** GW15 accuracy, **3 actual draws, zero predicted draw classes**, **0/10** Model2 exact scores, **2/3** cold-start 1X2 correct. Model2 best weekly probability quality (LL **1.025711**, Brier **0.608470**), market-only still best **cumulative** Log Loss/Brier.
+
+**GW6–GW15 100 comparable fixtures:** Model2 **43/100 (43%)**, fixed 40/60 provisional primary **47/100 (47%)**, market-only **47/100 (47%)** solely external comparator; cumulative LL/Brier **1.114963/0.675284** vs **1.061620/0.639494** vs **1.037610/0.623638**. Adaptive v1.0 only **GW8–GW15 36/80 (45%)**, LL **1.092897**, Brier **0.660396**; other 80-match approaches market and fixed also **36/80**, no incremental adaptive gain. Source-verified [GW15 four-way summary](../data/live/evaluations/2026_27_gw15_four_way_summary.csv) · [380 cumulative audit rows and 100/80 matched summary](../data/live/evaluations/2026_27_gw06_gw15_comparable_summary.csv) · [15-week season tracker](../data/live/evaluations/2026_27_season_performance.csv). **No model promotion, tuning or market-only candidate suggestion.** V2 source freshness advances to GW15, and hardcoded GW14 UI/benchmark tests were corrected. Next operational milestone is a reusable parameterised pre/post gameweek pipeline.
+
+
 ## GW15 official pre-match predictions frozen — Friday 11 December 2026
 
 [**Full GW15 journal, all ten four-model picks and probabilities**](gameweeks/GW15.md): model and UK bookmaker snapshot captured **Fri 11 Dec 09:45:59–09:46:00 GMT**, **29.23 hours before first kick-off** on **Sat 12 Dec 15:00 GMT**, **10/10 T−24 eligible**. The FPL source lists exactly ten same-round fixtures, independently crosschecked against [the GW15 fixture calendar](https://www.premierleaguefixtures.net/seasons/2026-27/matchweek/15). **20–21 UK bookmakers per match** supplied one live pre-match market snapshot; not guaranteed opening prices.

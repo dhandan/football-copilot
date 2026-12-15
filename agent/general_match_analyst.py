@@ -1,0 +1,302 @@
+"""AI-led general Premier League match analyst — constrained plans, exact DuckDB.
+
+The model interprets arbitrary user wording into a small typed analytical
+program. It NEVER supplies executable SQL, file paths, table names, Python,
+formulas or factual answers. Python validates every field and runs only read-
+only parameterised queries against the already-loaded team_match_stats table.
+Results and explanations are rendered strictly from tool output.
+
+The current 2026/27 FPL snapshot isn't silently mixed into the historical
+DuckDB: the source years displayed here are exactly those loaded in DuckDB.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from analytics.football_analytics import get_connection, get_seasons, get_teams
+
+METRICS = {
+    "matches": "COUNT(*)",
+    "wins": "SUM(Win)",
+    "draws": "SUM(Draw)",
+    "losses": "SUM(Loss)",
+    "points": "SUM(Points)",
+    "goals_for": "SUM(GoalsFor)",
+    "goals_against": "SUM(GoalsAgainst)",
+    "goal_difference": "SUM(GoalDifference)",
+    "ppg": "ROUND(AVG(Points),3)",
+    "goals_per_match": "ROUND(AVG(GoalsFor),3)",
+    "goals_against_per_match": "ROUND(AVG(GoalsAgainst),3)",
+    "win_percentage": "ROUND(100*AVG(Win),2)",
+    "clean_sheets": "SUM(CASE WHEN GoalsAgainst=0 THEN 1 ELSE 0 END)",
+    "failed_to_score": "SUM(CASE WHEN GoalsFor=0 THEN 1 ELSE 0 END)",
+}
+GROUP_FIELDS = frozenset(("Team", "Season", "Opponent", "Venue"))
+SORT_FIELDS = frozenset(("Date", "GoalsFor", "GoalsAgainst", "Points", "GoalDifference"))
+STREAK_TYPES = frozenset(("unbeaten", "winning", "winless", "losing", "scoring", "clean_sheet"))
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+class Query(_Strict):
+    mode: Literal["aggregate", "matches", "streak"]
+    seasons: list[str] = Field(default_factory=list, max_length=6)
+    teams: list[str] = Field(default_factory=list, max_length=3)
+    opponents: list[str] = Field(default_factory=list, max_length=3)
+    venue: Literal["Home", "Away"] | None = None
+    group_by: list[Literal["Team", "Season", "Opponent", "Venue"]] = Field(default_factory=list, max_length=3)
+    metric: Literal[
+        "matches","wins","draws","losses","points","goals_for","goals_against",
+        "goal_difference","ppg","goals_per_match","goals_against_per_match",
+        "win_percentage","clean_sheets","failed_to_score"
+    ] = "points"
+    direction: Literal["asc", "desc"] = "desc"
+    sort_by: Literal["Date", "GoalsFor", "GoalsAgainst", "Points", "GoalDifference"] = "Date"
+    streak: Literal["unbeaten","winning","winless","losing","scoring","clean_sheet"] = "unbeaten"
+    limit: int = Field(default=10, ge=1, le=25)
+    from_date: str | None = None
+    to_date: str | None = None
+
+    @model_validator(mode="after")
+    def check_shape(self):
+        if len(set(self.group_by)) != len(self.group_by):
+            raise ValueError("Duplicate group-by dimension")
+        if self.mode == "matches" and len(self.teams) != 1:
+            raise ValueError("Match-list mode requires exactly one named team")
+        if self.mode == "streak" and (len(self.teams) != 1 or len(self.seasons) != 1):
+            raise ValueError("Streak mode requires a named team and one explicit season")
+        if self.from_date and (len(self.from_date)!=10 or not __import__("re").fullmatch(r"\d{4}-\d{2}-\d{2}",self.from_date)):
+            raise ValueError("Date must be YYYY-MM-DD")
+        if self.to_date and (len(self.to_date)!=10 or not __import__("re").fullmatch(r"\d{4}-\d{2}-\d{2}",self.to_date)):
+            raise ValueError("Date must be YYYY-MM-DD")
+        return self
+
+class Plan(_Strict):
+    queries: list[Query] = Field(min_length=1, max_length=3)
+
+
+def _normal_team(team: str, allowed: set[str]):
+    aliases = {"manchester city":"Man City","manchester united":"Man United",
+               "nottingham forest":"Nott'm Forest","tottenham hotspur":"Tottenham",
+               "spurs":"Tottenham","newcastle united":"Newcastle",
+               "brighton & hove albion":"Brighton","west ham united":"West Ham",
+               "leicester city":"Leicester","wolverhampton wanderers":"Wolves"}
+    value = aliases.get(team.strip().lower(), team.strip())
+    matched = next((x for x in allowed if x.lower() == value.lower()), None)
+    if matched is None:
+        raise ValueError(f"Team not present in the loaded database: {team!r}")
+    return matched
+
+
+def _validated(q: Query):
+    seasons = set(get_seasons())
+    missing = set(q.seasons) - seasons
+    if missing:
+        raise ValueError(f"Season(s) not loaded in historical database: {sorted(missing)}")
+    teams = set(get_teams())
+    home = [_normal_team(s,teams) for s in q.teams]
+    away = [_normal_team(s,teams) for s in q.opponents]
+    return home, away
+
+
+def _where(q: Query, home: list[str], away: list[str]):
+    terms, args = [], []
+    for key, values in (("Season",q.seasons),("Team",home),("Opponent",away)):
+        if values:
+            terms.append(f"{key} IN (" + ",".join("?" for _ in values) + ")")
+            args.extend(values)
+    if q.venue:
+        terms.append("LOWER(Venue) IN (?,?)")
+        args += [q.venue.lower(),q.venue[0].lower()]
+    for op, date in ((">=",q.from_date),("<=",q.to_date)):
+        if date:
+            terms.append(f"CAST(Date AS DATE) {op} CAST(? AS DATE)")
+            args.append(date)
+    return (" WHERE " + " AND ".join(terms) if terms else ""), args
+
+
+def _execute_query(q: Query) -> dict:
+    home,away = _validated(q)
+    where, args = _where(q,home,away)
+    with get_connection() as con:
+        if q.mode == "aggregate":
+            dims = list(q.group_by)
+            expr = METRICS[q.metric]
+            select = (", ".join(dims)+", " if dims else "") + f"{expr} AS MetricValue"
+            sql = f"SELECT {select}, COUNT(*) AS EvidenceMatches FROM team_match_stats{where}"
+            if dims:
+                sql += " GROUP BY " + ", ".join(dims)
+            sql += " ORDER BY MetricValue " + ("ASC" if q.direction=="asc" else "DESC")
+            if dims:
+                sql += ", " + ", ".join(dims)
+            sql += " LIMIT ?"
+            results = con.execute(sql,args+[q.limit]).fetchdf().to_dict(orient="records")
+        elif q.mode == "matches":
+            sort_col = q.sort_by
+            sql = ("SELECT Date, Season, Team, Opponent, Venue, GoalsFor, GoalsAgainst, "
+                   "Result, Points, GoalDifference FROM team_match_stats"
+                   +where+f" ORDER BY {sort_col} "
+                   +("ASC" if q.direction=="asc" else "DESC")
+                   +", Date DESC LIMIT ?")
+            results = con.execute(sql,args+[q.limit]).fetchdf().to_dict(orient="records")
+        else:
+            sql=("SELECT Date, Season, Team, Opponent, Venue, GoalsFor, GoalsAgainst, "
+                 "Result, Win, Draw, Loss FROM team_match_stats"+where+" ORDER BY Date ASC")
+            rows=con.execute(sql,args).fetchdf().to_dict(orient="records")
+            if len(rows)>80:
+                raise ValueError("Ambiguous streak window (>80 team rows)")
+            if not rows:
+                results=[]
+            else:
+                def is_true(row):
+                    return {
+                        "unbeaten":not bool(row["Loss"]), "winning":bool(row["Win"]),
+                        "winless":not bool(row["Win"]), "losing":bool(row["Loss"]),
+                        "scoring":int(row["GoalsFor"])>0,
+                        "clean_sheet":int(row["GoalsAgainst"])==0,
+                    }[q.streak]
+                best=[];run=[]
+                for row in rows:
+                    if is_true(row):
+                        run.append(row)
+                        if len(run)>len(best):
+                            best=list(run)
+                    else:
+                        run=[]
+                results=[{"Team":home[0],"Season":q.seasons[0],
+                          "Streak":q.streak,"Length":len(best),
+                          "From":str(best[0]["Date"])[:10] if best else None,
+                          "To":str(best[-1]["Date"])[:10] if best else None,
+                          "SourceMatches":len(rows)}]
+    import math
+    import datetime
+    def serial(v):
+        if isinstance(v,(datetime.date,datetime.datetime)):
+            return str(v)[:10]
+        if hasattr(v,"item"):
+            return serial(v.item())
+        if isinstance(v,float) and not math.isfinite(v):
+            raise ValueError("Nonfinite output")
+        return v
+    rows = [{k:serial(v) for k,v in row.items()} for row in results]
+    return {"query":q.model_dump(exclude_none=True),"rows":rows,
+            "source":"database/football.duckdb:team_match_stats (read-only)",
+            "season_scope":q.seasons or "ALL loaded historical seasons",
+            "note":"One perspective row per team/match. No live 2026/27 FPL results silently joined."}
+
+
+def execute_plan(raw: dict | Plan):
+    plan = raw if isinstance(raw,Plan) else Plan.model_validate(raw)
+    results=[_execute_query(q) for q in plan.queries]
+    return results
+
+
+def render_plan(question: str, results: list[dict]) -> str:
+    """No LLM authored football claims: display exactly executed data and scope."""
+    output=["### Answer",
+            "These are verified results from the loaded historical Premier League match database.",
+            "Each metric is calculated from team-match records, not generated by the language model."]
+    for idx,item in enumerate(results,1):
+        q=item["query"]; rows=item["rows"]
+        dims=", ".join(q.get("group_by", [])) if q["mode"]=="aggregate" else q["mode"]
+        output += ["",f"**Analysis {idx}:** {q['metric'] if q['mode']=='aggregate' else dims} "
+                   f"({', '.join(q['seasons']) if q['seasons'] else 'all loaded seasons'})."]
+        if not rows:
+            output.append("No matching records in the selected source.")
+            continue
+        keys=list(rows[0])
+        output += ["| "+" | ".join(keys)+" |","| "+" | ".join("---" for _ in keys)+" |"]
+        for row in rows:
+            output.append("| "+" | ".join(str(row.get(k,"")) for k in keys)+" |")
+        output += [f"Source: `{item['source']}`. "
+                   f"Filters: {', '.join(q['teams']) or 'all teams'}; "
+                   f"venue {q.get('venue') or 'both'}; "
+                   f"opposition {', '.join(q['opponents']) or 'all'}. "]
+    return "\n".join(output)
+
+
+def catalog():
+    return {"seasons":get_seasons(),"teams":get_teams(),
+            "metrics":sorted(METRICS),"modes":["aggregate","matches","streak"],
+            "group_by":sorted(GROUP_FIELDS),"sort_by":sorted(SORT_FIELDS),
+            "streak_types":sorted(STREAK_TYPES)}
+
+
+def plan_from_llm(question: str, previous: dict | None=None, provider: str="groq") -> Plan:
+    if not question.strip() or len(question)>1200:
+        raise ValueError("Question empty or too long")
+    info=catalog()
+    rules=(
+        "You are an AI PLANNER, not a football knowledge source. Interpret the user's "
+        "football question into JSON with exactly one key 'queries' (1-3 objects). "
+        "Use only the loaded data catalog. Each query has mode aggregate|matches|streak. "
+        "Optional filters: seasons (list), teams (list), opponents (list), venue Home|Away, "
+        "from_date/to_date YYYY-MM-DD, group_by (Team,Season,Opponent,Venue), "
+        "metric (from catalog), direction asc|desc, sort_by Date|GoalsFor|GoalsAgainst|"
+        "Points|GoalDifference, streak unbeaten|winning|winless|losing|scoring|clean_sheet, "
+        "limit 1..25. Output only valid JSON. Do NOT output SQL, answer text, code, paths, "
+        "unsupported metrics or invented numbers. "
+        "For 'biggest defeats' use matches sorted by GoalsAgainst descending, but "
+        "recognise this ranks conceded goals rather than exact goal margin. "
+        "For a season comparison, include both seasons and group by Team,Season. "
+        "For a league record use group_by Team and select one season. "
+        "For a last-N listing use mode matches with exactly one team. "
+        "For streaks include exactly one team and one season, make separate queries "
+        "for different teams. For time-of-goal, half-time comeback, player and "
+        "event questions the loaded schema cannot answer: return JSON with "
+        "queries=[]; such a plan fails safely. Use previous turn plan for "
+        "unqualified 'what about...' follow-ups, retaining season/metric unless changed."
+        "\nLoaded catalog: "+json.dumps(info)
+        +"\nPrevious validated plan (context only): "+json.dumps(previous or {})
+    )
+    if provider=="groq":
+        from agent.groq_v2 import _chat
+        text = _chat(rules, question, {"type":"json_object"})
+    elif provider=="ollama":
+        from ollama import Client
+        import os
+        model=os.getenv("FOOTBALL_AGENT_MODEL","qwen3:4b")
+        reply=Client(timeout=30).chat(model=model,
+             messages=[{"role":"system","content":rules},{"role":"user","content":question}],
+             format="json",think=False,
+             options={"num_predict":700,"temperature":0})
+        text=reply.message.content
+    else:
+        raise ValueError("Unknown provider")
+    try:
+        plan=Plan.model_validate_json(text)
+    except (ValueError,TypeError):
+        raise ValueError("AI plan invalid or unsupported by current data contract") from None
+    return plan
+
+
+class GeneralMatchAnalyst:
+    def __init__(self, planner=None, provider="groq"):
+        self.planner=planner
+        self.provider=provider
+        self.context={}
+
+    def ask(self, question: str, thread_id="default"):
+        try:
+            old=self.context.get(thread_id)
+            plan=(self.planner(question,old) if self.planner else
+                  plan_from_llm(question,old,provider=self.provider))
+            validated=plan if isinstance(plan,Plan) else Plan.model_validate(plan)
+            evidence=execute_plan(validated)
+            self.context[thread_id]=validated.model_dump()
+            return {"route":"ai_general_match_analysis","complete":True,
+                    "answer":render_plan(question,evidence),"evidence":evidence,
+                    "trace":["llm_proposed_typed_plan","validated_read_only_query",
+                             "deterministic_answer"],"followups":[],
+                    "planner_requests":1}
+        except (ValueError,KeyError,TypeError) as exc:
+            return {"route":"ai_plan_rejected","complete":False,
+                    "answer":"I couldn't verify that analysis against the loaded match data. "
+                             "Try specifying a team, season and a match-level statistic. "
+                             "No football facts have been invented.",
+                    "evidence":[],"trace":["unsupported_or_invalid_plan"],
+                    "followups":[],"planner_requests":1}

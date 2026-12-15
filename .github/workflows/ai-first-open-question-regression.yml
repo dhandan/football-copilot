@@ -1,0 +1,38 @@
+name: AI-first open-ended football question routing acceptance
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/streamlit_app.py'
+      - 'tests/test_general_ai_first_routing.py'
+      - 'tests/test_general_match_analyst_streamlit.py'
+      - '.github/workflows/ai-first-open-question-regression.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  open-question:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    env:
+      FOOTBALL_GROQ_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install existing free runtime
+        run: python -m pip install --disable-pip-version-check -r requirements-cloud.txt
+      - name: Exact new user wording and model-absent diagnostics through main Streamlit
+        run: python -m unittest tests.test_general_ai_first_routing -v
+      - name: Real-data general agent and previous production app contract
+        run: python -m unittest tests.test_general_match_analyst_streamlit tests.test_user_reported_question_failures tests.test_v2_release_app tests.test_general_match_analyst -v
+      - name: Established 40-question source acceptance unchanged
+        run: python -m scripts.evaluate_v2_realworld_40
+      - name: Verify immutable football sources
+        run: |
+          python scripts/validate_project.py
+          test -z "$(git status --porcelain --untracked-files=no)"

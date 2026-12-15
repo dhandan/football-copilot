@@ -1,0 +1,128 @@
+name: Official parameterised gameweek release (write-once PR)
+
+on:
+  workflow_dispatch:
+    inputs:
+      gameweek:
+        description: '2026/27 gameweek integer (1-38)'
+        required: true
+        type: string
+      phase:
+        description: 'Official lifecycle stage (executed ONCE per gameweek)'
+        required: true
+        type: choice
+        options: [freeze, results, score, cumulative]
+      confirmation:
+        description: 'Type AUTHORISE_GWNN_PHASE (e.g. AUTHORISE_GW16_FREEZE)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: official-gw-${{ inputs.gameweek }}-${{ inputs.phase }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Verify manual authorisation and reject release-branch duplicate
+        env:
+          TARGET_GW: ${{ inputs.gameweek }}
+          PHASE: ${{ inputs.phase }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          case "$TARGET_GW" in ''|*[!0-9]*) echo 'Invalid gameweek'; exit 1;; esac
+          test "$TARGET_GW" -ge 1 && test "$TARGET_GW" -le 38
+          expected=$(printf 'AUTHORISE_GW%02d_%s' "$TARGET_GW" "$(printf '%s' "$PHASE" | tr '[:lower:]' '[:upper:]')")
+          test "$CONFIRMATION" = "$expected" || { echo 'Exact release authorisation missing'; exit 1; }
+          branch=$(printf 'release/gw%02d-%s' "$TARGET_GW" "$PHASE")
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+            echo 'A release branch already exists; refuse rerun or overwrite'
+            exit 1
+          fi
+          git switch -c "$branch"
+          echo "RELEASE_BRANCH=$branch" >> "$GITHUB_ENV"
+          echo "TARGET_GW=$TARGET_GW" >> "$GITHUB_ENV"
+          echo "PHASE=$PHASE" >> "$GITHUB_ENV"
+      - name: Install existing tested cloud runtime
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements-cloud.txt
+          python -m pip check
+      - name: Run protected existing regression suites BEFORE any official write
+        run: |
+          python -m unittest tests.test_unified_gameweek tests.test_gameweek_release_gate tests.test_score_gameweek_four_way -v
+          python -m unittest tests.test_v2_gw14_freshness_e2e tests.test_h03_final_diagnostic -v
+          python scripts/validate_project.py
+      - name: Freeze fresh FPL, genuine UK odds, fixed 40/60, registered shadow and journal
+        if: ${{ inputs.phase == 'freeze' }}
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+        run: |
+          test -n "$ODDS_API_KEY" || { echo 'Missing official market secret'; exit 1; }
+          python -m scripts.gameweek_run --gameweek "$TARGET_GW" --phase freeze --authorise-write-once
+      - name: Collect all ten official FPL full-time scores (no partial results)
+        if: ${{ inputs.phase == 'results' }}
+        run: python -m scripts.gameweek_run --gameweek "$TARGET_GW" --phase results --authorise-write-once
+      - name: Require independent source-backed manifest and score frozen four-way vectors
+        if: ${{ inputs.phase == 'score' }}
+        run: python -m scripts.gameweek_run --gameweek "$TARGET_GW" --phase score --authorise-write-once
+      - name: Extend historical cohorts and season tracker; make separate postmatch journal
+        if: ${{ inputs.phase == 'cumulative' }}
+        run: python -m scripts.gameweek_run --gameweek "$TARGET_GW" --phase cumulative --authorise-write-once
+      - name: Recheck evidence and regressions after source publication
+        run: |
+          python -m unittest tests.test_unified_gameweek tests.test_gameweek_release_gate -v
+          python scripts/validate_project.py
+      - name: Stage only the authorised files for this phase and review changes
+        run: |
+          prefix=$(printf '2026_27_gw%02d' "$TARGET_GW")
+          gw=$(printf '%02d' "$TARGET_GW")
+          case "$PHASE" in
+            freeze)
+              git add "data/live/predictions/${prefix}_predictions.csv"
+              git add data/live/market/${prefix}_opening_market_official_*.csv
+              git add "data/live/challenger_predictions/${prefix}_market_shadow_predictions.csv"
+              git add "data/live/challenger_predictions/${prefix}_adaptive_confidence_v1.csv"
+              git add "data/live/challenger_predictions/${prefix}_adaptive_confidence_v1.json"
+              git add data/live/players/h07_snapshots/
+              git add "docs/gameweeks/GW${gw}.md"
+              ;;
+            results) git add "data/live/results/${prefix}_results.csv" ;;
+            score)
+              git add "data/live/evaluations/${prefix}_four_way_fixture_scores.csv"
+              git add "data/live/evaluations/${prefix}_four_way_summary.csv"
+              ;;
+            cumulative)
+              git add "data/live/evaluations/2026_27_gw06_gw${gw}_comparable_fixture_scores.csv"
+              git add "data/live/evaluations/2026_27_gw06_gw${gw}_comparable_summary.csv"
+              git add data/live/evaluations/2026_27_season_performance.csv
+              git add "docs/gameweeks/GW${gw}_POSTMATCH.md"
+              ;;
+            *) echo 'Unknown phase'; exit 1;;
+          esac
+          git diff --cached --check
+          git diff --cached --quiet && { echo 'No new evidence staged; cannot publish'; exit 1; }
+          git status --short
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Archive official GW${gw} ${PHASE} evidence write-once"
+          git push origin "HEAD:${RELEASE_BRANCH}"
+      - name: Open review PR rather than writing to main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr create --base main --head "$RELEASE_BRANCH" \
+            --title "GW$(printf '%02d' "$TARGET_GW") official ${PHASE}: independently audited release evidence" \
+            --body "Source-generated official 2026/27 gameweek evidence. Phase: ${PHASE}; no changes to historical immutable forecasts or registered model weights. Review fixture/source, independent manifest and CI before merging into main. Never re-run a completed phase or claim end-to-end completion without cumulative, journal and V2 checks. Issue #8."

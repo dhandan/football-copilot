@@ -39,6 +39,8 @@ jobs:
           python -m pip check
       - name: New real-source and isolated synthetic rollover acceptance
         run: python -m unittest tests.test_unified_gameweek tests.test_gameweek_independent_verify -v
+      - name: Live read-only independent source verification against old GW15 (no archive write)
+        run: python -m scripts.gameweek_independent_verify --gameweek 15 --dry-run
       - name: Previous gameweek safety and exact GW15 numerical parity
         run: |
           python -m unittest tests.test_gameweek_release_gate tests.test_gameweek_lifecycle tests.test_score_gameweek_four_way -v

@@ -244,6 +244,29 @@ def render_plan(question: str, results: list[dict]) -> str:
         if not rows:
             output.append("No matching records in the selected source.")
             continue
+        leader=rows[0]
+        if q["mode"] == "streak":
+            output.append(
+                f"**Finding:** {leader['Team']} recorded a {leader['Length']}-match "
+                f"{leader['Streak'].replace('_',' ')} streak in {leader['Season']}; "
+                f"{leader['From']} to {leader['To']}. "
+                "This is a run of completed match results, not a causal explanation."
+            )
+        elif q["mode"] == "delta":
+            output.append(
+                f"**Finding:** {leader['Team']} changed from "
+                f"{leader['Before']:g} to {leader['After']:g} {q['metric']} "
+                f"({leader['Change']:+g}) between {leader['FromSeason']} and "
+                f"{leader['ToSeason']}, among clubs appearing in both seasons."
+            )
+        elif q["mode"] == "aggregate":
+            labels=", ".join(f"{k}: {leader[k]}" for k in q.get("group_by", []))
+            output.append(
+                f"**Leading returned row:** {labels or 'All selected matches'}: "
+                f"{leader['MetricValue']} {q['metric'].replace('_',' ')} "
+                f"from {leader['EvidenceMatches']} team-match records. "
+                f"Direction: {q['direction']}."
+            )
         keys=list(rows[0])
         output += ["| "+" | ".join(keys)+" |","| "+" | ".join("---" for _ in keys)+" |"]
         for row in rows:

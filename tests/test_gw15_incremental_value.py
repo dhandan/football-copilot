@@ -26,6 +26,11 @@ class GW15IncrementalValueTests(unittest.TestCase):
         df=self.data
         left=df.loc[df.Approach.eq(a),KEY+["Prediction","Correct","LogLoss","MulticlassBrier"]]
         right=df.loc[df.Approach.eq(b),KEY+["Prediction","Correct","LogLoss","MulticlassBrier"]]
+        # Adaptive was registered at GW8, whereas the other models exist
+        # since GW6. Pair *only* the shared prospective eligible fixtures.
+        common=set(left.Gameweek)&set(right.Gameweek)
+        left=left[left.Gameweek.isin(common)]
+        right=right[right.Gameweek.isin(common)]
         p=left.merge(right,on=KEY,how="outer",validate="one_to_one",indicator=True,suffixes=("_a","_b"))
         self.assertTrue(p._merge.eq("both").all())
         self.assertTrue(p.ActualResult.notna().all() if "ActualResult" in p else True)

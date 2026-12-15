@@ -37,6 +37,11 @@ class RealUserOpenQuestionRouting(unittest.TestCase):
             self.assertIn("database/football.duckdb",final["content"])
             self.assertIn("Man City",final["content"])
             self.assertIn("129",final["content"])
+            from analytics.football_analytics import get_teams
+            relevant=[x for x in app.session_state["debug_info"]
+                      if x.get("routing")=="general_ai_plan_verified"]
+            self.assertEqual(len(relevant),1)
+            self.assertEqual(relevant[0]["arguments"]["limit"],len(get_teams()))
             self.assertNotIn("couldn't complete",final["content"].lower())
             self.assertTrue(any(x.get("routing")=="general_ai_plan_verified"
                                 for x in app.session_state["debug_info"]))

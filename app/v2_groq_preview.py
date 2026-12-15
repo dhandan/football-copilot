@@ -7,12 +7,14 @@ Responses remain subject to V2 deterministic provenance and grounding checks.
 from __future__ import annotations
 
 import os
+import time
 
 import streamlit as st
 
 from agent import groq_v2
 from agent.langgraph_v2 import Conversation
 from agent.product_conversation_v2 import ProductConversation
+from agent.v2_session_quality import measure_turn, failed_turn, rate_turn, report, json_report
 
 def split_answer_for_display(answer: str) -> tuple[str, str | None]:
     """Show the verified conclusion first; keep its source tables accessible."""
@@ -71,6 +73,38 @@ if "v2_private_messages" not in st.session_state:
 if "v2_queued_question" not in st.session_state:
     st.session_state.v2_queued_question = None
 
+# Explicit, local-only session quality review. No analytics service, no
+# automatic upload: only a user-initiated download of metadata, no question
+# content, team names, full answers, raw tool rows or access tokens.
+observed = [item["quality"] for item in st.session_state.v2_private_messages
+            if item.get("role") == "assistant" and isinstance(item.get("quality"), dict)]
+quality_summary = report(observed)
+st.sidebar.markdown("#### Session quality (this browser session)")
+st.sidebar.caption("Measured here, not an independent source or user study.")
+st.sidebar.write(
+    f"Answered: {quality_summary['completed']}/{quality_summary['turns']} · "
+    f"Safe errors: {quality_summary['safe_errors']} · "
+    f"Remote requests: {quality_summary['remote_requests']}"
+)
+if quality_summary["p50_ms"] is not None:
+    st.sidebar.write(
+        f"Elapsed P50: {quality_summary['p50_ms'] / 1000:.2f}s · "
+        f"P95: {quality_summary['p95_ms'] / 1000:.2f}s"
+    )
+    if quality_summary["synthesis_attempts_observed"]:
+        st.sidebar.caption(
+            "Observed synthesis accepted: "
+            f"{quality_summary['synthesis_accepted_observed']}/"
+            f"{quality_summary['synthesis_attempts_observed']} (trace-based only)"
+        )
+    st.sidebar.download_button(
+        "Export anonymous session metrics",
+        data=json_report(observed),
+        file_name="football-v2-session-quality.json",
+        mime="application/json",
+        help="Metadata only. Does not include your questions, football answers or credentials.",
+    )
+
 st.markdown("##### Try a real question")
 examples = [
     ("Recent form", "Compare Liverpool and Arsenal over their last 10 matches"),
@@ -108,6 +142,15 @@ for idx, item in enumerate(messages):
                                          use_container_width=True):
                         st.session_state.v2_queued_question = suggestion
                         st.rerun()
+            if idx == latest_answer_index and item.get("quality"):
+                st.caption("Was this answer useful? (optional, only saved in this session)")
+                a, b = st.columns(2)
+                if a.button("Useful", key=f"quality_good_{idx}"):
+                    rate_turn(item["quality"], "useful")
+                    st.rerun()
+                if b.button("Needs work", key=f"quality_bad_{idx}"):
+                    rate_turn(item["quality"], "needs_work")
+                    st.rerun()
             with st.expander("How this answer was produced", expanded=False):
                 st.write("Read-only tools:", ", ".join(item["tools"]) if item["tools"] else "None")
                 st.write("Execution trace:", ", ".join(item["trace"]))
@@ -120,6 +163,7 @@ st.session_state.v2_queued_question = None
 if question:
     st.session_state.v2_private_messages.append({"role": "user", "content": question})
     with st.spinner("Checking verified football data..."):
+        started = time.perf_counter()
         before = groq_v2._calls
         try:
             result = st.session_state.v2_private_conversation.ask(
@@ -142,7 +186,9 @@ if question:
                 for e in evidence
                 if isinstance(e.get("result"), dict) and e["result"].get("source")
             ))
+            elapsed_ms = (time.perf_counter() - started) * 1000
             item = {
+                "quality": measure_turn(result, elapsed_ms, calls),
                 "role": "assistant",
                 "content": result["answer"],
                 "tools": [e["tool"] for e in evidence],
@@ -154,6 +200,8 @@ if question:
         except Exception:
             # Never render potentially sensitive exception messages.
             item = {
+                "quality": failed_turn((time.perf_counter() - started) * 1000,
+                                       max(0, groq_v2._calls - before)),
                 "role": "assistant",
                 "content": "The experimental request could not be completed. No football data was changed.",
                 "tools": [], "sources": [], "trace": [],

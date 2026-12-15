@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 
 from agent.general_match_analyst import GeneralMatchAnalyst
+from analytics.football_analytics import get_teams
 
 OUT=Path("reports/v2_acceptance/general_ai_live_qwen_shadow.json")
 QUESTIONS=[
@@ -43,7 +44,7 @@ def main():
             if mode=="matches":
                 correct=correct and args.get("venue")=="Away" and args.get("result")=="L"
             if index==len(QUESTIONS)-1:
-                correct=correct and "Team" in args.get("group_by",[]) and args.get("direction")=="desc" and not args.get("teams",[])
+                correct=correct and "Team" in args.get("group_by",[]) and args.get("direction")=="desc" and not args.get("teams",[]) and args.get("limit")==len(get_teams()) and len(evidence[0]["result"]["data"])==len(get_teams())
             outcomes.append({"case":index+1,"correct_plan":correct,
                              "route":result.get("route"),
                              "safe_trace":result.get("trace",[]),

@@ -43,7 +43,7 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 class Query(_Strict):
-    mode: Literal["aggregate", "matches", "streak"]
+    mode: Literal["aggregate", "matches", "streak", "delta"]
     seasons: list[str] = Field(default_factory=list, max_length=6)
     teams: list[str] = Field(default_factory=list, max_length=3)
     opponents: list[str] = Field(default_factory=list, max_length=3)
@@ -67,8 +67,10 @@ class Query(_Strict):
             raise ValueError("Duplicate group-by dimension")
         if self.mode == "matches" and len(self.teams) != 1:
             raise ValueError("Match-list mode requires exactly one named team")
-        if self.mode == "streak" and (len(self.teams) != 1 or len(self.seasons) != 1):
-            raise ValueError("Streak mode requires a named team and one explicit season")
+        if self.mode == "streak" and len(self.seasons) != 1:
+            raise ValueError("Streak mode requires exactly one historical season")
+        if self.mode == "delta" and len(self.seasons) != 2:
+            raise ValueError("Year-on-year delta requires exactly two seasons")
         if self.from_date and (len(self.from_date)!=10 or not __import__("re").fullmatch(r"\d{4}-\d{2}-\d{2}",self.from_date)):
             raise ValueError("Date must be YYYY-MM-DD")
         if self.to_date and (len(self.to_date)!=10 or not __import__("re").fullmatch(r"\d{4}-\d{2}-\d{2}",self.to_date)):
@@ -135,6 +137,26 @@ def _execute_query(q: Query) -> dict:
                 sql += ", " + ", ".join(dims)
             sql += " LIMIT ?"
             results = con.execute(sql,args+[q.limit]).fetchdf().to_dict(orient="records")
+        elif q.mode == "delta":
+            sql = ("SELECT Team, Season, " + METRICS[q.metric] + " AS MetricValue "
+                   + "FROM team_match_stats" + where + " GROUP BY Team, Season")
+            data = con.execute(sql, args).fetchdf()
+            values = {(str(r.Team), str(r.Season)): float(r.MetricValue)
+                      for r in data.itertuples(index=False)}
+            clubs = {t for t, season in values
+                     if all((t, s) in values for s in q.seasons)}
+            results = [
+                {"Team": team, "FromSeason": q.seasons[0],
+                 "ToSeason": q.seasons[1],
+                 "Before": values[(team, q.seasons[0])],
+                 "After": values[(team, q.seasons[1])],
+                 "Change": round(values[(team, q.seasons[1])] -
+                                 values[(team, q.seasons[0])], 3)}
+                for team in clubs
+            ]
+            results.sort(key=lambda r: (-r["Change"] if q.direction == "desc"
+                                        else r["Change"], r["Team"]))
+            results = results[:q.limit]
         elif q.mode == "matches":
             sort_col = q.sort_by
             sql = ("SELECT Date, Season, Team, Opponent, Venue, GoalsFor, GoalsAgainst, "
@@ -221,7 +243,7 @@ def render_plan(question: str, results: list[dict]) -> str:
 
 def catalog():
     return {"seasons":get_seasons(),"teams":get_teams(),
-            "metrics":sorted(METRICS),"modes":["aggregate","matches","streak"],
+            "metrics":sorted(METRICS),"modes":["aggregate","matches","streak","delta"],
             "group_by":sorted(GROUP_FIELDS),"sort_by":sorted(SORT_FIELDS),
             "streak_types":sorted(STREAK_TYPES)}
 

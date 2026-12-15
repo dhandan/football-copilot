@@ -39,6 +39,10 @@ GROUP_FIELDS = frozenset(("Team", "Season", "Opponent", "Venue"))
 SORT_FIELDS = frozenset(("Date", "GoalsFor", "GoalsAgainst", "Points", "GoalDifference"))
 STREAK_TYPES = frozenset(("unbeaten", "winning", "winless", "losing", "scoring", "clean_sheet"))
 
+class PlanContractError(ValueError):
+    """Model did not produce an accepted typed plan; never expose raw output."""
+
+
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -346,7 +350,7 @@ def plan_from_llm(question: str, previous: dict | None=None, provider: str="groq
     try:
         plan=Plan.model_validate_json(text)
     except (ValueError,TypeError):
-        raise ValueError("AI plan invalid or unsupported by current data contract") from None
+        raise PlanContractError("AI plan invalid or unsupported by current data contract") from None
     return plan
 
 
@@ -377,5 +381,6 @@ class GeneralMatchAnalyst:
                     "answer":"I couldn't verify that analysis against the loaded match data. "
                              "Try specifying a team, season and a match-level statistic. "
                              "No football facts have been invented.",
-                    "evidence":[],"trace":["unsupported_or_invalid_plan"],
+                    "evidence":[],"trace":["unsupported_or_invalid_plan",
+                                          "safe_error_type:"+type(exc).__name__],
                     "followups":[],"planner_requests":1}

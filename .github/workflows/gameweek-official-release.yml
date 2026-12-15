@@ -11,7 +11,7 @@ on:
         description: 'Official lifecycle stage (executed ONCE per gameweek)'
         required: true
         type: choice
-        options: [freeze, results, score, cumulative]
+        options: [freeze, results, verify, score, cumulative]
       confirmation:
         description: 'Type AUTHORISE_GWNN_PHASE (e.g. AUTHORISE_GW16_FREEZE)'
         required: true
@@ -75,6 +75,9 @@ jobs:
       - name: Collect all ten official FPL full-time scores (no partial results)
         if: ${{ inputs.phase == 'results' }}
         run: python -m scripts.gameweek_run --gameweek "$TARGET_GW" --phase results --authorise-write-once
+      - name: Independently verify ten FPL scores against Football-Data and ESPN
+        if: ${{ inputs.phase == 'verify' }}
+        run: python -m scripts.gameweek_run --gameweek "$TARGET_GW" --phase verify --authorise-write-once
       - name: Require independent source-backed manifest and score frozen four-way vectors
         if: ${{ inputs.phase == 'score' }}
         run: python -m scripts.gameweek_run --gameweek "$TARGET_GW" --phase score --authorise-write-once
@@ -101,6 +104,7 @@ jobs:
               git add README.md MODEL_CARD.md docs/index.md
               ;;
             results) git add "data/live/results/${prefix}_results.csv" ;;
+            verify) git add "reports/gw${gw}_independent_results_manifest.json" ;;
             score)
               git add "data/live/evaluations/${prefix}_four_way_fixture_scores.csv"
               git add "data/live/evaluations/${prefix}_four_way_summary.csv"

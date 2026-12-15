@@ -48,6 +48,7 @@ class Query(_Strict):
     teams: list[str] = Field(default_factory=list, max_length=3)
     opponents: list[str] = Field(default_factory=list, max_length=3)
     venue: Literal["Home", "Away"] | None = None
+    result: Literal["W", "D", "L"] | None = None
     group_by: list[Literal["Team", "Season", "Opponent", "Venue"]] = Field(default_factory=list, max_length=3)
     metric: Literal[
         "matches","wins","draws","losses","points","goals_for","goals_against",
@@ -114,6 +115,9 @@ def _where(q: Query, home: list[str], away: list[str]):
     if q.venue:
         terms.append("LOWER(Venue) IN (?,?)")
         args += [q.venue.lower(),q.venue[0].lower()]
+    if q.result:
+        terms.append("UPPER(Result) IN (?,?)")
+        args += [q.result, {"W":"WIN","D":"DRAW","L":"LOSS"}[q.result]]
     for op, date in ((">=",q.from_date),("<=",q.to_date)):
         if date:
             terms.append(f"CAST(Date AS DATE) {op} CAST(? AS DATE)")
@@ -267,13 +271,13 @@ def plan_from_llm(question: str, previous: dict | None=None, provider: str="groq
         "football question into JSON with exactly one key 'queries' (1-3 objects). "
         "Use only the loaded data catalog. Each query has mode aggregate|matches|streak|delta. "
         "Optional filters: seasons (list), teams (list), opponents (list), venue Home|Away, "
+        "result W|D|L, 
         "from_date/to_date YYYY-MM-DD, group_by (Team,Season,Opponent,Venue), "
         "metric (from catalog), direction asc|desc, sort_by Date|GoalsFor|GoalsAgainst|"
         "Points|GoalDifference, streak unbeaten|winning|winless|losing|scoring|clean_sheet, "
         "limit 1..25. Output only valid JSON. Do NOT output SQL, answer text, code, paths, "
         "unsupported metrics or invented numbers. "
-        "For 'biggest defeats' use matches sorted by GoalsAgainst descending, but "
-        "recognise this ranks conceded goals rather than exact goal margin. "
+        "For biggest defeats choose mode matches, result L, sort_by GoalDifference asc. "
         "For most improved club between two seasons choose mode delta, chronologically ordered seasons and metric points. For other season comparisons use aggregate grouped Team and Season. "
         "For a league record use group_by Team and select one season. "
         "For a last-N listing use mode matches with exactly one team. "

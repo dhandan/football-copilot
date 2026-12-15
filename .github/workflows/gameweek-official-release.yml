@@ -98,6 +98,7 @@ jobs:
               git add "data/live/challenger_predictions/${prefix}_adaptive_confidence_v1.json"
               git add data/live/players/h07_snapshots/
               git add "docs/gameweeks/GW${gw}.md"
+              git add README.md MODEL_CARD.md docs/index.md
               ;;
             results) git add "data/live/results/${prefix}_results.csv" ;;
             score)
@@ -109,6 +110,7 @@ jobs:
               git add "data/live/evaluations/2026_27_gw06_gw${gw}_comparable_summary.csv"
               git add data/live/evaluations/2026_27_season_performance.csv
               git add "docs/gameweeks/GW${gw}_POSTMATCH.md"
+              git add README.md MODEL_CARD.md docs/index.md
               ;;
             *) echo 'Unknown phase'; exit 1;;
           esac

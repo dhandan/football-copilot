@@ -12,13 +12,16 @@ model comprehension.
 1. A local **Qwen/Ollama** model or explicitly enabled private **Groq** model
    reads your natural-language question plus the *actual available*
    seasons, teams, metrics and allowed analytic operations.
-2. The LLM returns a **typed JSON analysis plan**, never executable Python/SQL
-   or a football result. It can request up to three analyses combining
-   historical seasons, teams, opponents, home/away, W/D/L, date range,
-   aggregate metrics, rankings, match lists, goal-difference extremes,
-   season-over-season changes and longest results streaks.
+2. The LLM returns a **compact typed JSON analysis plan**, never executable Python/SQL
+   or a football result. It chooses the analytical operation (aggregation,
+   ranking, match list, longest run or cross-season change), metric and ordering.
+   **Python independently extracts explicit teams, seasons, opponents, venues
+   and dates from the user's words and verified previous conversation context.**
+   The model does not get to invent those source filters.
 3. Pydantic rejects unknown fields, commands, bad teams/seasons, attempts
-   to read files or request unsupported data. A fixed Python compiler executes
+   to read files or request unsupported data. A separate semantic-alignment
+   guard rejects plans that use the wrong requested metric, invented filters
+   or misleading ranking directions. A fixed Python compiler then executes
    parameterised SELECT-only queries on the existing read-only DuckDB file.
 4. The response is built from **verified returned rows**, with explicit season,
    source, filters and per-team-match sample. Multi-turn threads pass the
@@ -110,3 +113,7 @@ and human review are needed before default production promotion.
   evidence rather than calling developer-supplied plans independent LLM success.
 - Keep existing facts-first default as fallback with rollback until AI
   comprehension has actual acceptance evidence.
+
+## Real LLM verification boundary
+
+The early live tests with Qwen3:0.6B and 4B were **NO-GO** (0/4 initially, then 1/4 correct after typed-output and source-filter safeguards). Those failures motivated the compact planner and separate source grounding. The compact planner must be evaluated anew with actual inference; until it passes, the main app's experimental general AI toggle stays **off by default**. The hard evidence is in `.github/workflows/ai-live-qwen-shadow.yml`, not the developer-mocked planner tests. User-run Groq is also not yet independently assessed. Never describe a valid plan schema or successful SQL execution as proof that the model understood arbitrary user questions.

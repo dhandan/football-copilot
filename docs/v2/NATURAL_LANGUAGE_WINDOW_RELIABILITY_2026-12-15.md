@@ -66,6 +66,20 @@ user study. Passing 17/17 means those exact behaviours are covered in CI;
 it does not establish generalisation to unseen football language, quality
 of live Groq synthesis, low latency in a hosted browser or deployment readiness.
 
+## Reproducible offline latency measurement
+
+The unchanged 40-question factual acceptance bank now records **final-turn
+wall-clock duration in milliseconds for each case** and total thread duration
+where a context seed is required. The JSON/Markdown report includes
+**median, nearest-rank P95 and maximum** of valid final turns (excluding
+cases that failed before a final question). The measurements run on a GitHub
+runner and **are not a real-user/browser latency benchmark**; they deliberately
+exclude Groq/Qwen inference, network variability and UI rendering.
+No unsupported model quality or cloud-performance claim follows from these
+timings. A three-case test guards the median/P95 arithmetic and missing
+data handling. This is a measurement foundation for later hosted use,
+not an artificial performance pass threshold.
+
 ## Verification and remaining acceptance
 
 Run `python -m unittest tests.test_v2_natural_window_paraphrases -v` and

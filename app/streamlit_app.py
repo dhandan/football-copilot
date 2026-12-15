@@ -3789,7 +3789,7 @@ if prompt:
                     v2_verified = bool(result.get("complete"))
                     v2_followups = result.get("followups", [])
                     debug_info = [{
-                        "routing": result.get("route","ai_unavailable"),
+                        "routing": ("general_ai_plan_verified" if result.get("route") == "ai_general_match_analysis" else result.get("route","ai_unavailable")),
                         "tool": item["tool"],
                         "arguments": item["arguments"],
                     } for item in result.get("evidence", []) if "result" in item]

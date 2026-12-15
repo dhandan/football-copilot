@@ -321,7 +321,7 @@ def plan_from_llm(question: str, previous: dict | None=None, provider: str="groq
         "For a league record use group_by Team and select one season. "
         "For a last-N listing use mode matches with exactly one team. "
         "For streak rankings include exactly one season and optionally a named team; leave teams empty to rank all teams. "
-        "For time-of-goal, half-time comeback, player and 
+        "For time-of-goal, half-time comeback, player and "
         "event questions the loaded schema cannot answer: return JSON with "
         "queries=[]; such a plan fails safely. Use previous turn plan for "
         "unqualified 'what about...' follow-ups, retaining season/metric unless changed."

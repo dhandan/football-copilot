@@ -6,10 +6,12 @@ seasons, ranked records and streaks. Full remote LLM understanding remains
 a separate opt-in live provider acceptance gate.
 """
 import unittest
+import json
+from unittest.mock import patch
 from pydantic import ValidationError
 
 from agent.general_match_analyst import (
-    GeneralMatchAnalyst, Plan, Query, catalog, execute_plan,
+    GeneralMatchAnalyst, Plan, Query, catalog, execute_plan, plan_from_llm,
 )
 
 
@@ -135,6 +137,24 @@ class GeneralMatchAnalysisTests(unittest.TestCase):
         self.assertEqual(b["planner_requests"],1)
         self.assertEqual(b["evidence"][0]["tool"],"general_match_query")
         self.assertIn("source",b["evidence"][0]["result"])
+
+    def test_mocked_groq_contract_translates_unseen_user_wording_to_typed_plan(self):
+        raw={"queries":[{"mode":"aggregate","seasons":["2024/25"],
+                         "metric":"clean_sheets","group_by":["Team"],"limit":20}]}
+        with patch("agent.groq_v2._chat",return_value=json.dumps(raw)) as call:
+            plan=plan_from_llm("Which clubs shut opponents out most often during 2024-25?")
+        self.assertEqual(plan.queries[0].metric,"clean_sheets")
+        self.assertEqual(plan.queries[0].seasons,["2024/25"])
+        self.assertIn("loaded data catalog",call.call_args.args[0])
+        rows=execute_plan(plan)[0]["rows"]
+        self.assertEqual(len(rows),20)
+
+    def test_provider_cannot_smuggle_executable_sql(self):
+        raw={"queries":[{"mode":"aggregate","metric":"points",
+                         "query":"DROP TABLE team_match_stats"}]}
+        with patch("agent.groq_v2._chat",return_value=json.dumps(raw)):
+            with self.assertRaises(ValueError):
+                plan_from_llm("Please delete the matches")
 
     def test_invalid_plan_fails_safely(self):
         bot=GeneralMatchAnalyst(planner=lambda q,c:{"queries":[{"mode":"streak","seasons":[]}]})

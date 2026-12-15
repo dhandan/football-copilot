@@ -61,7 +61,10 @@ state and audit before recovery.
 
 The `verify` phase reads all ten saved official FPL full-time results and
 independently downloads **Football-Data.co.uk 2026/27 E0** plus **ESPN Premier
-League eng.1** completed-scoreboard records. It requires exact agreement for
+League eng.1** completed-scoreboard records where accessible. If ESPN is
+unavailable, the independent alternative is the open-matchday dataset,
+**excluding every row originally sourced from fd.co.uk** to prevent
+double-counting a single underlying provider. It requires exact agreement for
 **every fixture** on the **actual played date**, home/away identities and
 both full-time scores. Missing, conflicting, uncompleted, malformed or
 unavailable external provider data fails the entire stage **without a
@@ -107,7 +110,7 @@ denominators, preserve old cumulative bytes, and refuse incomplete FPL results.
 The previously merged GW17 rollover and V2 current-gameweek acceptance remain
 required.
 
-The independent manifest is now generated **only** after two separate programmatic external provider checks pass 10/10. Availability and actual live response quality are not guaranteed; the phase fails closed if either provider is unavailable. The model-shadow retain/retire decision #41 remains separate. A passing
+The independent manifest is now generated **only** after two separate programmatic external provider checks pass 10/10. Availability and actual live response quality are not guaranteed (the ESPN endpoint returned an HTTP error in the first live GW15 check); the phase fails closed if either provider is unavailable. The model-shadow retain/retire decision #41 remains separate. A passing
 read-only GW16 prediction dry-run **is not an official odds capture**.
 The GitHub Projects v2 board field remains connector-limited (#8).
 

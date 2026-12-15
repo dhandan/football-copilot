@@ -1,5 +1,10 @@
 # Football Copilot Model Card
 
+## Operational source and release governance (15 December 2026)
+
+The [five-stage gameweek release system](docs/gameweeks/UNIFIED_RELEASE.md) keeps Model2 v1.0 as benchmark, fixed 40/60 as provisional primary, adaptive v1.0 as unpromoted shadow, and market-only as external reference. Real source timestamps, immutable fixture IDs and strictly pre-kickoff forecasts are mandatory. Its independent external result comparison requires all ten fixtures; a recent ESPN API HTTP failure and three missing alternative-source GW15 records correctly blocked the read-only verification diagnostic. The original 594/1,100 historical OOT sample remains separate from prospective GW6+ results. **No new model has been authorised or promoted; no GW16 official predictions have been frozen.**
+
+
 **GW15 newly measured marginal decision value:** Fixed 40/60 differs from the UK market-only external comparator on **6 of 100** GW6–15 prospective 1X2 decisions (2 extra right / 2 missed, **0 net**); differs from Model2 on **9/100** (5 right fixed versus 1 right Model2, **+4 net**); adaptive differs from fixed on **0/80** current prospective outcomes. Adaptive's proper scores are also slightly worse than fixed on that same 80-match window, so its next release requires a documented [retain/retire governance decision](https://github.com/dhandan/football-copilot/issues/41) rather than an unbounded weekly trial. This is a *new result of paired exact frozen forecasts*, **not** a causal explanation of match performance nor justification for retroactive model changes.
 
 ## GW15 retrospective and prospective audit — 15 December 2026

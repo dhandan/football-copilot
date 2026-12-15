@@ -22,6 +22,7 @@ from scripts.run_gameweek_once import team_name
 ROOT = Path(__file__).resolve().parent.parent
 FOOTBALL_DATA_URL = "https://www.football-data.co.uk/mmz4281/2627/E0.csv"
 ESPN_URL = "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard"
+OPEN_MATCHDAY_URL = "https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/results_2627.csv"
 EXTRA_ALIASES = {
     "Brighton & Hove Albion":"Brighton","Brighton and Hove Albion":"Brighton",
     "AFC Bournemouth":"Bournemouth","Wolverhampton Wanderers":"Wolves",
@@ -123,6 +124,24 @@ def parse_espn(raw: bytes):
     return unique_matches(rows)
 
 
+
+def parse_open_matchday(raw: bytes):
+    """Accept only rows independently sourced from providers OTHER than fd.co.uk."""
+    table=pd.read_csv(io.BytesIO(raw))
+    needed={"date","home","away","ft_home","ft_away","source"}
+    if not needed.issubset(table):
+        raise ValueError("open-matchday missing declared result/source columns")
+    rows=[]
+    allowed={"espn","fixturedl","soccerway","openligadb"}
+    for r in table.itertuples(index=False):
+        if str(r.source).strip().lower() not in allowed:
+            continue
+        dt=pd.to_datetime(r.date,errors="coerce")
+        if pd.isna(dt) or pd.isna(r.ft_home) or pd.isna(r.ft_away):
+            continue
+        rows.append((dt.strftime("%Y-%m-%d"),r.home,r.away,int(r.ft_home),int(r.ft_away)))
+    return unique_matches(rows)
+
 def verify(root: Path, gameweek: int, provider_data=None):
     root=Path(root)
     results=read_ten(root/"data/live/results"/f"2026_27_gw{gameweek:02d}_results.csv")
@@ -147,27 +166,38 @@ def verify(root: Path, gameweek: int, provider_data=None):
         dates.append(kickoff.tz_convert("Europe/London").strftime("%Y%m%d"))
     window=f"{min(dates)}-{max(dates)}"
     espn_source=ESPN_URL+f"?dates={window}&limit=200"
+    alternative_name="ESPN"
+    alternative_url=espn_source
     if provider_data is None:
         fd_raw=checked_response(FOOTBALL_DATA_URL)
-        espn_raw=checked_response(ESPN_URL,params={"dates":window,"limit":"200"})
+        try:
+            other_raw=checked_response(ESPN_URL,params={"dates":window,"limit":"200"})
+        except ValueError:
+            # Only fallback on unavailable ESPN, never on an actual score
+            # discrepancy. Exclude downstream rows sourced from fd.co.uk,
+            # which would otherwise double-count the same underlying feed.
+            other_raw=checked_response(OPEN_MATCHDAY_URL)
+            alternative_name="open-matchday (non-FD sources)"
+            alternative_url=OPEN_MATCHDAY_URL
     else:
-        fd_raw,espn_raw=provider_data
+        fd_raw,other_raw=provider_data
     fd=parse_football_data(fd_raw)
-    espn=parse_espn(espn_raw)
-    for name,provider in (("Football-Data",fd),("ESPN",espn)):
+    other=(parse_espn(other_raw) if alternative_name=="ESPN"
+           else parse_open_matchday(other_raw))
+    for name,provider in (("Football-Data",fd),(alternative_name,other)):
         missing=[key for key in official if key not in provider]
         differences=[key for key in official if key in provider and provider[key]!=official[key]]
         if missing or differences:
             raise ValueError(f"{name} independent verification incomplete: missing {len(missing)}/10, mismatches {len(differences)}/10; no manifest")
     manifest={
         "audit_date_utc":datetime.now(timezone.utc).isoformat(),
-        "verification_method":"Automated exact 10/10 2026/27 FPL vs independent Football-Data E0 CSV and ESPN eng.1 completed fixtures; each actual played date, home/away identity and full-time score matched.",
+        "verification_method":"Automated exact 10/10 2026/27 FPL vs Football-Data E0 plus independent second published provider. ESPN preferred; if unavailable, only open-matchday rows explicitly sourced from non-fd.co.uk providers are accepted. Actual played date, home/away identity and full-time score must match.",
         "gameweek":gameweek,
         "sources":[
             {"publisher":"Football-Data.co.uk","url":FOOTBALL_DATA_URL,"coverage":10,
              "retrieved_sha256":hashlib.sha256(fd_raw).hexdigest()},
-            {"publisher":"ESPN","url":espn_source,"coverage":10,
-             "retrieved_sha256":hashlib.sha256(espn_raw).hexdigest()}
+            {"publisher":alternative_name,"url":alternative_url,"coverage":10,
+             "retrieved_sha256":hashlib.sha256(other_raw).hexdigest()}
         ],
         "fixture_results":[
             {field:r[field] for field in ("FixtureDate","HomeTeam","AwayTeam","ActualHomeGoals","ActualAwayGoals")}

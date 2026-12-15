@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import math
+import statistics
 import time
 from collections import Counter
 from datetime import datetime, timezone
@@ -211,7 +212,7 @@ def main():
     latency={
         "measurement":"offline local deterministic ProductConversation final-turn wall clock; not Groq or hosted UI",
         "measured_questions":len(measured),
-        "median_ms":measured[(len(measured)-1)//2] if measured else None,
+        "median_ms":round(statistics.median(measured),2) if measured else None,
         "p95_ms":measured[math.ceil(.95*len(measured))-1] if measured else None,
         "maximum_ms":measured[-1] if measured else None,
     }

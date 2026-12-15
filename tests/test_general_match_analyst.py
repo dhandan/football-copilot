@@ -59,9 +59,10 @@ class GeneralMatchAnalysisTests(unittest.TestCase):
 
     def test_biggest_away_losses_are_worst_goal_difference(self):
         rows=self.run_plan(mode="matches",seasons=["2023/24"],
-                           teams=["Arsenal"],venue="Away",sort_by="GoalDifference",
+                           teams=["Arsenal"],venue="Away",result="L",sort_by="GoalDifference",
                            direction="asc",limit=6)
-        self.assertEqual(len(rows),6)
+        self.assertTrue(0<len(rows)<=6)
+        self.assertTrue(all(str(r["Result"]).upper() in ("L","LOSS") for r in rows))
         self.assertTrue(all(str(r["Venue"]).lower() in ("a","away") for r in rows))
         self.assertEqual([r["GoalDifference"] for r in rows],
                          sorted(r["GoalDifference"] for r in rows))

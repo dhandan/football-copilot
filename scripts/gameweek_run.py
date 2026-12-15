@@ -20,7 +20,7 @@ from scripts.gameweek_release_gate import read_ten, validate
 from scripts.gameweek_lifecycle import execute
 from scripts.gameweek_adaptive_freeze import freeze as freeze_adaptive
 from scripts.gameweek_fpl_results import publish as fetch_results
-from scripts.gameweek_journal import publish as write_journal
+from scripts.gameweek_journal import publish as write_journal\nfrom scripts.gameweek_cumulative import calculate as check_cumulative, publish as publish_cumulative\nfrom scripts.gameweek_postmatch_journal import publish as write_postmatch
 from scripts.run_gameweek_once import fpl_data, get_fixtures
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -52,7 +52,7 @@ def release(root: Path, gameweek: int, phase: str, authorised=False):
     root = Path(root).resolve()
     if not 1 <= gameweek <= 38:
         raise ValueError("Gameweek outside 1..38")
-    if phase not in ("freeze", "results", "score"):
+    if phase not in ("freeze", "results", "score", "cumulative"):
         raise ValueError("Unsupported release stage")
     if not authorised:
         raise ValueError("Official mutations require explicit --authorise-write-once")
@@ -82,7 +82,7 @@ def release(root: Path, gameweek: int, phase: str, authorised=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gameweek",type=int,required=True)
-    parser.add_argument("--phase",choices=("freeze","results","score"),required=True)
+    parser.add_argument("--phase",choices=("freeze","results","score","cumulative"),required=True)
     parser.add_argument("--authorise-write-once",action="store_true")
     args = parser.parse_args()
     print(release(ROOT,args.gameweek,args.phase,args.authorise_write_once))

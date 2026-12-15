@@ -1,5 +1,10 @@
 # Football Copilot Model Card
 
+## Registered model-governance decision — adaptive v1.0 retired from GW16
+
+[Formal decision record, 15 December 2026](docs/model_governance/ADAPTIVE_V1_RETIREMENT_2026-12-15.md). GW8–GW15 registered adaptive v1.0: 36/80 correct (45%), exactly the same 1X2 selections as fixed 40/60 (36/80); adaptive LL 1.092897 vs fixed 1.090693; adaptive multiclass Brier 0.660396 vs fixed 0.659001. No positive incremental decision or proper-scoring evidence. **Retired for new GW16+ freeze and scoring**, old immutable files and original algorithm retained for audit. Model2 benchmark, fixed 40/60 provisional primary and market-only external comparator unchanged; H03 NO-GO and prospective promotion governance remain in force. Three current methods are scored on common fixtures; adaptive's old 80-match cohort must never be presented as if it has received later-gameweek results. Existing sections below preserve historical point-in-time status.
+
+
 ## Operational source and release governance (15 December 2026)
 
 The [five-stage gameweek release system](docs/gameweeks/UNIFIED_RELEASE.md) keeps Model2 v1.0 as benchmark, fixed 40/60 as provisional primary, adaptive v1.0 as unpromoted shadow, and market-only as external reference. Real source timestamps, immutable fixture IDs and strictly pre-kickoff forecasts are mandatory. Its independent external result comparison requires all ten fixtures; a recent ESPN API HTTP failure and three missing alternative-source GW15 records correctly blocked the read-only verification diagnostic. The original 594/1,100 historical OOT sample remains separate from prospective GW6+ results. **No new model has been authorised or promoted; no GW16 official predictions have been frozen.**

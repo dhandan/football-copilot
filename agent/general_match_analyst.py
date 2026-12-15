@@ -271,7 +271,7 @@ def plan_from_llm(question: str, previous: dict | None=None, provider: str="groq
         "football question into JSON with exactly one key 'queries' (1-3 objects). "
         "Use only the loaded data catalog. Each query has mode aggregate|matches|streak|delta. "
         "Optional filters: seasons (list), teams (list), opponents (list), venue Home|Away, "
-        "result W|D|L, 
+        "result W|D|L, "
         "from_date/to_date YYYY-MM-DD, group_by (Team,Season,Opponent,Venue), "
         "metric (from catalog), direction asc|desc, sort_by Date|GoalsFor|GoalsAgainst|"
         "Points|GoalDifference, streak unbeaten|winning|winless|losing|scoring|clean_sheet, "
@@ -282,7 +282,7 @@ def plan_from_llm(question: str, previous: dict | None=None, provider: str="groq
         "For a league record use group_by Team and select one season. "
         "For a last-N listing use mode matches with exactly one team. "
         "For streak rankings include exactly one season and optionally a named team; leave teams empty to rank all teams. "
-        "for different teams. For time-of-goal, half-time comeback, player and "
+        "For time-of-goal, half-time comeback, player and 
         "event questions the loaded schema cannot answer: return JSON with "
         "queries=[]; such a plan fails safely. Use previous turn plan for "
         "unqualified 'what about...' follow-ups, retaining season/metric unless changed."

@@ -22,7 +22,7 @@ def publish(root: Path, gameweek: int):
     results = pd.read_csv(live/"results"/f"{stem}_results.csv")
     manifest = verify_manifest(root, gameweek, results)
     four = pd.read_csv(live/"evaluations"/f"{stem}_four_way_summary.csv")
-    if len(four)!=4 or not four.Matches.eq(10).all():
+    if len(four)!=3 or not four.Matches.eq(10).all():
         raise ValueError("Incomplete four-way scorecard")
     labels = {"Model2_v1.0":"Model 2 benchmark","Market_only_GW15":"Market-only external",
               "Model2_OpeningMarket_40_60_v1.0":"Fixed 40/60 provisional primary",
@@ -36,7 +36,7 @@ def publish(root: Path, gameweek: int):
 **All ten FINISHED FPL results archived; independently documented fixture-by-fixture verification passed.**
 This document is separate from the immutable [pre-match journal](GW{gameweek:02d}.md).
 
-## Four original prospective methods, same ten matches
+## Three active prospective methods, same ten matches
 
 | Method / governance role | Correct | Accuracy | Log Loss | Multiclass Brier |
 |---|---:|---:|---:|---:|
@@ -45,7 +45,7 @@ This document is separate from the immutable [pre-match journal](GW{gameweek:02d
 - Actual draws: **{int(season['ActualDraws'])}/10**; Model2 argmax draw selections: **{int(season['PredictedDraws'])}/10**.
 - Model2 modal exact-score hits: **{int(season['ExactScores'])}/10**; cold-start correctness: **{int(season['ColdStartCorrect'])}/{int(season['ColdStartMatches'])}**.
 - Market-only is an **external reference**, not an automatic promotion candidate.
-- Fixed 40/60 is the **unchanged provisional primary**; adaptive remains an **unpromoted registered shadow**, pending #41.
+- Fixed 40/60 is the **unchanged provisional primary**; adaptive v1.0 was **retired after GW15** and its 80-match evaluation remains historical evidence only.
 - Never treat this small gameweek as proof of ≥56% accuracy or a causal effect.
 
 ## Prospective equal-fixture cumulative performance

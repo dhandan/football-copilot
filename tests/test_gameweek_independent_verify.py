@@ -11,7 +11,7 @@ from pathlib import Path
 import pandas as pd
 
 from scripts.gameweek_independent_verify import (
-    verify,parse_football_data,parse_espn,FOOTBALL_DATA_URL,ESPN_URL)
+    verify,parse_football_data,parse_espn,parse_open_matchday,FOOTBALL_DATA_URL,ESPN_URL)
 from scripts.score_gameweek_four_way import ROOT
 
 
@@ -86,6 +86,17 @@ class IndependentVerificationTests(unittest.TestCase):
         self.payload["events"].append(extra)
         with self.assertRaisesRegex(ValueError,"Conflicting external scores"):
             parse_espn(self.streams()[1])
+
+    def test_fallback_rejects_football_data_derived_rows(self):
+        rows=[{"date":"2026-12-12","home":"Arsenal","away":"Chelsea",
+               "ft_home":2,"ft_away":1,"source":"fd.co.uk"}]
+        self.assertEqual(parse_open_matchday(pd.DataFrame(rows).to_csv(index=False).encode()),{})
+
+    def test_fallback_accepts_truly_separate_publisher(self):
+        rows=[{"date":"2026-12-12","home":"Manchester United","away":"Chelsea",
+               "ft_home":2,"ft_away":1,"source":"fixturedl"}]
+        checked=parse_open_matchday(pd.DataFrame(rows).to_csv(index=False).encode())
+        self.assertEqual(checked[("2026-12-12","Man United","Chelsea")],(2,1))
 
     def test_both_original_source_urls_are_fixed(self):
         self.assertIn("football-data.co.uk",FOOTBALL_DATA_URL)

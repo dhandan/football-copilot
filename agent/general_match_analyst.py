@@ -166,34 +166,44 @@ def _execute_query(q: Query) -> dict:
                    +", Date DESC LIMIT ?")
             results = con.execute(sql,args+[q.limit]).fetchdf().to_dict(orient="records")
         else:
-            sql=("SELECT Date, Season, Team, Opponent, Venue, GoalsFor, GoalsAgainst, "
-                 "Result, Win, Draw, Loss FROM team_match_stats"+where+" ORDER BY Date ASC")
-            rows=con.execute(sql,args).fetchdf().to_dict(orient="records")
-            if len(rows)>80:
-                raise ValueError("Ambiguous streak window (>80 team rows)")
-            if not rows:
-                results=[]
-            else:
-                def is_true(row):
-                    return {
-                        "unbeaten":not bool(row["Loss"]), "winning":bool(row["Win"]),
-                        "winless":not bool(row["Win"]), "losing":bool(row["Loss"]),
-                        "scoring":int(row["GoalsFor"])>0,
-                        "clean_sheet":int(row["GoalsAgainst"])==0,
-                    }[q.streak]
-                best=[];run=[]
-                for row in rows:
-                    if is_true(row):
-                        run.append(row)
-                        if len(run)>len(best):
-                            best=list(run)
+            sql = ("SELECT Date, Season, Team, Opponent, Venue, GoalsFor, GoalsAgainst, "
+                   "Result, Win, Draw, Loss FROM team_match_stats" + where +
+                   " ORDER BY Team, Date ASC")
+            rows = con.execute(sql, args).fetchdf().to_dict(orient="records")
+            if len(rows) > 800:
+                raise ValueError("Streak sample exceeds validated limit")
+            from itertools import groupby
+            def included(row):
+                return {
+                    "unbeaten": not bool(row["Loss"]),
+                    "winning": bool(row["Win"]),
+                    "winless": not bool(row["Win"]),
+                    "losing": bool(row["Loss"]),
+                    "scoring": int(row["GoalsFor"]) > 0,
+                    "clean_sheet": int(row["GoalsAgainst"]) == 0,
+                }[q.streak]
+            results = []
+            for team, subset in groupby(rows, key=lambda row: str(row["Team"])):
+                sequence = list(subset)
+                best, current = [], []
+                for row in sequence:
+                    if included(row):
+                        current.append(row)
+                        if len(current) > len(best):
+                            best = list(current)
                     else:
-                        run=[]
-                results=[{"Team":home[0],"Season":q.seasons[0],
-                          "Streak":q.streak,"Length":len(best),
-                          "From":str(best[0]["Date"])[:10] if best else None,
-                          "To":str(best[-1]["Date"])[:10] if best else None,
-                          "SourceMatches":len(rows)}]
+                        current = []
+                results.append({
+                    "Team": team, "Season": q.seasons[0], "Streak": q.streak,
+                    "Length": len(best),
+                    "From": str(best[0]["Date"])[:10] if best else None,
+                    "To": str(best[-1]["Date"])[:10] if best else None,
+                    "SourceMatches": len(sequence),
+                })
+            results.sort(key=lambda row: (
+                -row["Length"] if q.direction == "desc" else row["Length"],
+                row["Team"]))
+            results = results[:q.limit]
     import math
     import datetime
     def serial(v):
@@ -255,7 +265,7 @@ def plan_from_llm(question: str, previous: dict | None=None, provider: str="groq
     rules=(
         "You are an AI PLANNER, not a football knowledge source. Interpret the user's "
         "football question into JSON with exactly one key 'queries' (1-3 objects). "
-        "Use only the loaded data catalog. Each query has mode aggregate|matches|streak. "
+        "Use only the loaded data catalog. Each query has mode aggregate|matches|streak|delta. "
         "Optional filters: seasons (list), teams (list), opponents (list), venue Home|Away, "
         "from_date/to_date YYYY-MM-DD, group_by (Team,Season,Opponent,Venue), "
         "metric (from catalog), direction asc|desc, sort_by Date|GoalsFor|GoalsAgainst|"
@@ -264,10 +274,10 @@ def plan_from_llm(question: str, previous: dict | None=None, provider: str="groq
         "unsupported metrics or invented numbers. "
         "For 'biggest defeats' use matches sorted by GoalsAgainst descending, but "
         "recognise this ranks conceded goals rather than exact goal margin. "
-        "For a season comparison, include both seasons and group by Team,Season. "
+        "For most improved club between two seasons choose mode delta, chronologically ordered seasons and metric points. For other season comparisons use aggregate grouped Team and Season. "
         "For a league record use group_by Team and select one season. "
         "For a last-N listing use mode matches with exactly one team. "
-        "For streaks include exactly one team and one season, make separate queries "
+        "For streak rankings include exactly one season and optionally a named team; leave teams empty to rank all teams. "
         "for different teams. For time-of-goal, half-time comeback, player and "
         "event questions the loaded schema cannot answer: return JSON with "
         "queries=[]; such a plan fails safely. Use previous turn plan for "

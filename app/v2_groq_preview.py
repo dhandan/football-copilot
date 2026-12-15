@@ -14,6 +14,7 @@ import streamlit as st
 from agent import groq_v2
 from agent.langgraph_v2 import Conversation
 from agent.product_conversation_v2 import ProductConversation
+from agent.general_match_analyst import GeneralMatchAnalyst
 from agent.v2_session_quality import measure_turn, failed_turn, rate_turn, report, json_report
 
 def split_answer_for_display(answer: str) -> tuple[str, str | None]:
@@ -32,10 +33,10 @@ st.set_page_config(page_title="Football Copilot V2 | Private Preview",
 st.title("⚽ Football Copilot V2")
 st.caption("Private V2 product preview · verified Premier League insights · natural-language follow-ups")
 st.info(
-    "Completed-match questions use verified Python calculations by default, "
-    "with no AI request. Historical comparisons, trends, venues and opponent "
-    "context are read-only. Groq remains optional for legacy V2 enquiries. "
-    "This is a private preview, not a production deployment."
+    "AI-led broad historical match analysis is available when your private Groq "
+    "account is configured. The AI chooses a constrained analysis plan; DuckDB "
+    "computes every number from the loaded seasons. With no API key, the "
+    "existing facts-first route still works. This is a private experiment."
 )
 
 # Do not connect unless the user has deliberately set the Codespaces secret.
@@ -45,6 +46,12 @@ st.sidebar.header("Experimental runtime")
 st.sidebar.caption("Build: integrated facts-first V2 · 18 Nov 2026")
 st.sidebar.write("**Groq model:** " + os.getenv("FOOTBALL_GROQ_MODEL", groq_v2.DEFAULT_MODEL))
 st.sidebar.write("**Groq setup:** " + ("Ready (user-attested)" if ready else "Not configured"))
+ai_enabled = st.sidebar.checkbox(
+    "AI-led general football analyst", value=ready, disabled=not ready,
+    help="When enabled, Groq interprets each football question into validated match analysis; Python calculates every statistic. Uses a bounded remote request per question."
+)
+if not ready:
+    st.sidebar.info("To use open-ended AI analysis, configure the private Groq account and Codespaces secret. Facts-first analysis works without an AI key.")
 st.sidebar.caption(
     "The Free plan and Zero Data Retention flags are user attestations, "
     "not a verified reading of your Groq account."
@@ -56,6 +63,7 @@ st.sidebar.warning(
 
 if st.sidebar.button("Clear conversation", use_container_width=True):
     st.session_state.pop("v2_private_conversation", None)
+    st.session_state.pop("v2_general_match_analyst", None)
     st.session_state.pop("v2_private_messages", None)
     st.session_state.pop("v2_queued_question", None)
     st.rerun()
@@ -68,6 +76,8 @@ if "v2_private_conversation" not in st.session_state:
                            synthesizer=groq_v2.groq_synthesizer)
               if ready else None)
     st.session_state.v2_private_conversation = ProductConversation(legacy=legacy)
+if "v2_general_match_analyst" not in st.session_state:
+    st.session_state.v2_general_match_analyst = GeneralMatchAnalyst(provider="groq")
 if "v2_private_messages" not in st.session_state:
     st.session_state.v2_private_messages = []
 if "v2_queued_question" not in st.session_state:
@@ -166,13 +176,24 @@ if question:
         started = time.perf_counter()
         before = groq_v2._calls
         try:
-            result = st.session_state.v2_private_conversation.ask(
-                question, thread_id="private-preview"
-            )
+            if ai_enabled and ready:
+                result = st.session_state.v2_general_match_analyst.ask(
+                    question, thread_id="private-preview")
+                if not result["complete"]:
+                    fallback = st.session_state.v2_private_conversation.ask(
+                        question, thread_id="private-preview")
+                    if fallback.get("complete"):
+                        result = {**fallback, "trace": ["ai_general_plan_unavailable"] + fallback.get("trace", [])}
+            else:
+                result = st.session_state.v2_private_conversation.ask(
+                    question, thread_id="private-preview"
+                )
             evidence = result.get("evidence", [])
             trace = result.get("trace", [])
             calls = groq_v2._calls - before
             outcome = (
+                "AI planned, Python verified" if
+                result.get("route") == "ai_general_match_analysis" else
                 "Verified Python investigation" if
                 result.get("route") == "deterministic_investigation" else
                 "Evidence audit rejected incomplete answer" if

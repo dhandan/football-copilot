@@ -3316,6 +3316,24 @@ with st.sidebar:
         "### Experimental agent"
     )
 
+    from agent.general_match_analyst import local_ollama_ready
+    from agent.groq_v2 import groq_ready
+    ai_provider = ("groq" if groq_ready() else
+                   "ollama" if local_ollama_ready() else None)
+    use_general_ai = st.toggle(
+        "AI general match analyst (experimental)",
+        value=ai_provider is not None,
+        disabled=ai_provider is None,
+        help="AI plans flexible questions across the loaded historical seasons. "
+             "Python runs every calculation. Requires local Qwen via Ollama or "
+             "an explicitly configured private Groq account.",
+    )
+    if ai_provider is None:
+        st.caption("General AI requires a local Qwen model or configured Groq. "
+                   "Facts-first V2 remains available below.")
+    elif use_general_ai:
+        st.success(f"AI analyst enabled ({'local Qwen' if ai_provider=='ollama' else 'private Groq'})")
+
     use_product_v2 = st.toggle(
         "V2 facts-first chat",
         value=True,
@@ -3378,6 +3396,7 @@ with st.sidebar:
         st.session_state.conversation = []
         st.session_state.pop("langgraph_v2_conversation", None)
         st.session_state.pop("product_v2_conversation", None)
+        st.session_state.pop("general_match_analyst", None)
         st.session_state.pop("v2_queued_question", None)
 
 
@@ -3731,7 +3750,28 @@ if prompt:
                     r"standings|next fixture|next match)\b",
                     prompt, re.I
                 ))
-                if use_product_v2 and not original_topic:
+                ai_excluded = bool(re.search(
+                    r"\b(?:predict\w*|forecast\w*|model\s*2|40/60|champion|"
+                    r"gameweek|GW\s*\d+|probabilit\w*|odds|H07|"
+                    r"next fixture|next match)\b", prompt, re.I
+                ))
+                if use_general_ai and ai_provider and not ai_excluded:
+                    from agent.general_match_analyst import GeneralMatchAnalyst
+                    if ("general_match_analyst" not in st.session_state
+                            or st.session_state.general_match_analyst.provider != ai_provider):
+                        st.session_state.general_match_analyst = GeneralMatchAnalyst(
+                            provider=ai_provider)
+                    result = st.session_state.general_match_analyst.ask(
+                        prompt, thread_id="production_general")
+                    answer, ui_results = result["answer"], []
+                    v2_verified = bool(result.get("complete"))
+                    v2_followups = result.get("followups", [])
+                    debug_info = [{
+                        "routing": "general_ai_plan_verified",
+                        "tool": item["tool"],
+                        "arguments": item["arguments"],
+                    } for item in result.get("evidence", []) if "result" in item]
+                elif use_product_v2 and not original_topic:
                     from agent.product_conversation_v2 import ProductConversation
                     if "product_v2_conversation" not in st.session_state:
                         st.session_state.product_v2_conversation = ProductConversation()

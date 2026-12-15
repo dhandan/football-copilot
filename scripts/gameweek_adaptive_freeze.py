@@ -14,12 +14,13 @@ import pandas as pd
 
 from scripts.freeze_gw15_adaptive import build, VERSION, RULE
 from scripts.gameweek_release_gate import fixture_keys, timestamp
+from scripts.gameweek_model_governance import adaptive_eligible
 
 
 def freeze(root: Path, gameweek: int):
     root = Path(root)
-    if not 8 <= gameweek <= 38:
-        raise ValueError("Adaptive originally registered only from GW8")
+    if not adaptive_eligible(gameweek):
+        raise ValueError("Adaptive v1.0 retired after GW15; refuse new official shadow release")
     prefix = f"2026_27_gw{gameweek:02d}"
     live = root / "data/live"
     model_path = live / "predictions" / f"{prefix}_predictions.csv"

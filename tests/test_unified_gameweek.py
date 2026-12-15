@@ -15,6 +15,7 @@ from scripts.gameweek_fpl_results import collect, original_snapshot, publish as 
 from scripts.gameweek_cumulative import calculate, publish as publish_cumulative
 from scripts.gameweek_journal import publish as publish_journal
 from scripts.gameweek_postmatch_journal import publish as publish_postmatch
+from scripts.gameweek_docs import publish as publish_docs
 from scripts.gameweek_run import release
 from scripts.score_gameweek_four_way import ROOT
 
@@ -114,6 +115,22 @@ class UnifiedGameweekTests(unittest.TestCase):
         self.assertIn("110",post.read_text(encoding="utf-8"))
         with self.assertRaises(FileExistsError):
             publish_cumulative(self.root,16)
+
+    def test_living_docs_append_both_stages_once(self):
+        documents=[self.root/"README.md",self.root/"MODEL_CARD.md",self.root/"docs/index.md"]
+        for path in documents:
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_text("# Original\n\nExisting historical content.\n",encoding="utf-8")
+        published=publish_docs(self.root,16,"freeze")
+        self.assertEqual(len(published),3)
+        self.assertTrue(all("GW16-FREEZE-RELEASE" in p.read_text() for p in documents))
+        published=publish_docs(self.root,16,"cumulative")
+        self.assertEqual(len(published),3)
+        self.assertTrue(all("GW16-CUMULATIVE-RELEASE" in p.read_text() for p in documents))
+        previous={str(p):p.read_bytes() for p in documents}
+        with self.assertRaises(FileExistsError):
+            publish_docs(self.root,16,"freeze")
+        self.assertEqual(previous,{str(p):p.read_bytes() for p in documents})
 
     def test_cumulative_rejects_missing_scorer(self):
         with self.assertRaises(FileNotFoundError):

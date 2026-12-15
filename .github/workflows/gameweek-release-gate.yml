@@ -1,11 +1,13 @@
-name: Gameweek parameterised release safety gate
+name: Gameweek parameterised release safety and scoring
 
 on:
   pull_request:
     branches: [main]
     paths:
       - 'scripts/gameweek_release_gate.py'
+      - 'scripts/score_gameweek_four_way.py'
       - 'tests/test_gameweek_release_gate.py'
+      - 'tests/test_score_gameweek_four_way.py'
       - '.github/workflows/gameweek-release-gate.yml'
   workflow_dispatch:
 
@@ -15,11 +17,21 @@ permissions:
 jobs:
   read-only-gate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Isolated parameterised rollover and immutable evidence tests
+      - name: Install existing tested runtime
+        run: python -m pip install --disable-pip-version-check -r requirements-cloud.txt
+      - name: Synthetic GW17 rollover and non-mutating gameweek safety gates
         run: python -m unittest tests.test_gameweek_release_gate -v
+      - name: Independent result evidence, immutable archive and historical GW15 score parity
+        run: python -m unittest tests.test_score_gameweek_four_way -v
+      - name: Run parameterised scorer against real GW15 without writing files
+        run: python -m scripts.score_gameweek_four_way --gameweek 15
+      - name: Old archive remains immutable and V2 current gameweek readout works
+        run: |
+          python -m unittest tests.test_v2_gw14_freshness_e2e -v
+          python -m unittest tests.test_gw15_postmatch_integrity -v

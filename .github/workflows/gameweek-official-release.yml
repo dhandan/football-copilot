@@ -20,6 +20,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write
 
 concurrency:
   group: official-gw-${{ inputs.gameweek }}-${{ inputs.phase }}
@@ -132,3 +133,5 @@ jobs:
           gh pr create --base main --head "$RELEASE_BRANCH" \
             --title "GW$(printf '%02d' "$TARGET_GW") official ${PHASE}: independently audited release evidence" \
             --body "Source-generated official 2026/27 gameweek evidence. Phase: ${PHASE}; no changes to historical immutable forecasts or registered model weights. Review fixture/source, independent manifest and CI before merging into main. Never re-run a completed phase or claim end-to-end completion without cumulative, journal and V2 checks. Issue #8."
+          gh workflow run gameweek-unified-ci.yml --ref "$RELEASE_BRANCH"
+          echo 'Dispatched the independent release-branch CI; do not merge before it passes'

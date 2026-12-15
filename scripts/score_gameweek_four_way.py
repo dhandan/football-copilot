@@ -18,6 +18,7 @@ import pandas as pd
 
 from scripts.gameweek_release_gate import validate
 from scripts.score_gw15_four_way import validate_and_score
+from scripts.gameweek_model_governance import adaptive_eligible, require_no_adaptive_release, expected_approaches
 
 ROOT = Path(__file__).resolve().parent.parent
 KEYS = ("FixtureDate", "HomeTeam", "AwayTeam")
@@ -58,16 +59,19 @@ def calculate(root: Path, gameweek: int):
     prefix = f"2026_27_gw{gameweek:02d}"
     live = root / "data" / "live"
     fixed = pd.read_csv(live / "challenger_predictions" / f"{prefix}_market_shadow_predictions.csv")
-    adaptive = pd.read_csv(live / "challenger_predictions" / f"{prefix}_adaptive_confidence_v1.csv")
+    require_no_adaptive_release(root, gameweek)
+    adaptive = (pd.read_csv(live / "challenger_predictions" / f"{prefix}_adaptive_confidence_v1.csv")
+                if adaptive_eligible(gameweek) else None)
     results = pd.read_csv(live / "results" / f"{prefix}_results.csv")
     manifest = verify_manifest(root, gameweek, results)
-    scores, summary = validate_and_score(fixed, adaptive, results)
+    scores, summary = validate_and_score(fixed, adaptive, results, gameweek=gameweek)
     # The original tested scoring helper labels GW15. Replace metadata only,
     # without changing the validated probability vectors or scoring formula.
     summary["Gameweek"] = gameweek
     scores.insert(0, "Gameweek", gameweek)
-    if len(scores) != 40 or len(summary) != 4 or not summary["Matches"].eq(10).all():
-        raise ValueError("Incomplete four-method scoring")
+    approaches = expected_approaches(gameweek)
+    if len(scores) != 10 * len(approaches) or len(summary) != len(approaches) or set(summary.Approach) != set(approaches) or not summary["Matches"].eq(10).all():
+        raise ValueError("Incomplete preregistered approaches or retired method included")
     if int(scores["Correct"].sum()) != int(summary["Correct"].sum()):
         raise ValueError("Fixture-level scoring does not reconcile to summary")
     return scores, summary, manifest
@@ -97,7 +101,7 @@ def main():
     parser.add_argument("--write", action="store_true", help="Exclusive-create official evaluation files")
     args = parser.parse_args()
     scores, summary, manifest = calculate(args.root, args.gameweek)
-    print(f"GW{args.gameweek:02d}: 10 verified finals, 40 four-way scoring rows")
+    print(f"GW{args.gameweek:02d}: 10 verified finals, {len(scores)} frozen-method scoring rows")
     print(f"Manifest reconciled: {manifest}")
     print(summary[["Approach", "Matches", "Correct", "Accuracy", "LogLoss",
                    "MulticlassBrier", "ActualDraws", "PredictedDraws"]].to_string(index=False))

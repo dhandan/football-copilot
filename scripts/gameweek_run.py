@@ -19,7 +19,7 @@ import pandas as pd
 
 from scripts.gameweek_release_gate import read_ten, validate
 from scripts.gameweek_lifecycle import execute
-from scripts.gameweek_adaptive_freeze import freeze as freeze_adaptive
+from scripts.gameweek_model_governance import require_no_adaptive_release
 from scripts.gameweek_fpl_results import publish as fetch_results
 from scripts.gameweek_independent_verify import publish as verify_independently
 from scripts.gameweek_journal import publish as write_journal
@@ -68,11 +68,11 @@ def release(root: Path, gameweek: int, phase: str, authorised=False):
             raise ValueError("Missing real Odds API secret, refuse market fabrication")
         subprocess.run([sys.executable, "scripts/run_gameweek_once.py",
                         "--gameweek", str(gameweek)], cwd=root, check=True)
-        adaptive, manifest = freeze_adaptive(root, gameweek)
+        require_no_adaptive_release(root, gameweek)
         journal = write_journal(root, gameweek)
         docs = update_docs(root, gameweek, "freeze")
         return {"phase":phase, "gameweek":gameweek, "source":gate,
-                "adaptive":str(adaptive), "manifest":str(manifest),
+                "adaptive":"RETIRED_AFTER_GW15",
                 "journal":str(journal), "docs":[str(p) for p in docs]}
     if phase == "results":
         source = fetch_results(root, gameweek)

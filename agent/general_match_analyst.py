@@ -262,6 +262,22 @@ def catalog():
             "streak_types":sorted(STREAK_TYPES)}
 
 
+def local_ollama_ready() -> bool:
+    """Check a local Qwen model exists; never pull/download one automatically."""
+    import os
+    from ollama import Client
+    try:
+        found = Client(host="http://127.0.0.1:11434", timeout=0.8).list()
+        records = found.get("models", []) if isinstance(found, dict) else found.models
+        expected = os.getenv("FOOTBALL_AGENT_MODEL", "qwen3:4b")
+        return any(
+            (m.get("model") if isinstance(m, dict) else m.model) == expected
+            for m in records
+        )
+    except Exception:
+        return False
+
+
 def plan_from_llm(question: str, previous: dict | None=None, provider: str="groq") -> Plan:
     if not question.strip() or len(question)>1200:
         raise ValueError("Question empty or too long")
@@ -296,7 +312,7 @@ def plan_from_llm(question: str, previous: dict | None=None, provider: str="groq
         from ollama import Client
         import os
         model=os.getenv("FOOTBALL_AGENT_MODEL","qwen3:4b")
-        reply=Client(timeout=30).chat(model=model,
+        reply=Client(host="http://127.0.0.1:11434",timeout=30).chat(model=model,
              messages=[{"role":"system","content":rules},{"role":"user","content":question}],
              format="json",think=False,
              options={"num_predict":700,"temperature":0})

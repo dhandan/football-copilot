@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'scripts/gameweek_model_governance.py'
+      - 'scripts/score_gw15_four_way.py'
+      - 'scripts/score_gameweek_four_way.py'
       - 'scripts/gameweek_run.py'
       - 'scripts/gameweek_adaptive_freeze.py'
       - 'scripts/gameweek_fpl_results.py'
@@ -15,6 +18,7 @@ on:
       - 'scripts/gameweek_postmatch_journal.py'
       - 'scripts/gameweek_independent_verify.py'
       - 'tests/test_gameweek_independent_verify.py'
+      - 'tests/test_adaptive_retirement.py'
       - 'tests/test_unified_gameweek.py'
       - '.github/workflows/gameweek-unified-ci.yml'
   workflow_dispatch:
@@ -35,10 +39,10 @@ jobs:
         run: python -m pip install --disable-pip-version-check -r requirements-cloud.txt
       - name: Compile generic release and result collectors
         run: |
-          python -m py_compile scripts/gameweek_run.py scripts/gameweek_adaptive_freeze.py scripts/gameweek_fpl_results.py scripts/gameweek_journal.py scripts/gameweek_cumulative.py scripts/gameweek_independent_verify.py scripts/gameweek_postmatch_journal.py scripts/gameweek_docs.py
+          python -m py_compile scripts/gameweek_run.py scripts/gameweek_model_governance.py scripts/score_gw15_four_way.py scripts/score_gameweek_four_way.py scripts/gameweek_adaptive_freeze.py scripts/gameweek_fpl_results.py scripts/gameweek_journal.py scripts/gameweek_cumulative.py scripts/gameweek_independent_verify.py scripts/gameweek_postmatch_journal.py scripts/gameweek_docs.py
           python -m pip check
       - name: New real-source and isolated synthetic rollover acceptance
-        run: python -m unittest tests.test_unified_gameweek tests.test_gameweek_independent_verify -v
+        run: python -m unittest tests.test_adaptive_retirement tests.test_unified_gameweek tests.test_gameweek_independent_verify -v
       - name: Diagnostic only - current independent provider availability for archived GW15
         continue-on-error: true
         run: python -m scripts.gameweek_independent_verify --gameweek 15 --dry-run

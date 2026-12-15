@@ -66,7 +66,7 @@ jobs:
           python -m unittest tests.test_unified_gameweek tests.test_gameweek_release_gate tests.test_score_gameweek_four_way -v
           python -m unittest tests.test_v2_gw14_freshness_e2e tests.test_h03_final_diagnostic -v
           python scripts/validate_project.py
-      - name: Freeze fresh FPL, genuine UK odds, fixed 40/60, registered shadow and journal
+      - name: Freeze fresh FPL, genuine UK odds, fixed 40/60 and journal (adaptive retired)
         if: ${{ inputs.phase == 'freeze' }}
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
@@ -98,8 +98,6 @@ jobs:
               git add "data/live/predictions/${prefix}_predictions.csv"
               git add data/live/market/${prefix}_opening_market_official_*.csv
               git add "data/live/challenger_predictions/${prefix}_market_shadow_predictions.csv"
-              git add "data/live/challenger_predictions/${prefix}_adaptive_confidence_v1.csv"
-              git add "data/live/challenger_predictions/${prefix}_adaptive_confidence_v1.json"
               git add data/live/players/h07_snapshots/
               git add "docs/gameweeks/GW${gw}.md"
               git add README.md MODEL_CARD.md docs/index.md

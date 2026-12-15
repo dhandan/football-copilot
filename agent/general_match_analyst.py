@@ -335,10 +335,11 @@ def plan_from_llm(question: str, previous: dict | None=None, provider: str="groq
         from ollama import Client
         import os
         model=os.getenv("FOOTBALL_AGENT_MODEL","qwen3:4b")
-        reply=Client(host="http://127.0.0.1:11434",timeout=30).chat(model=model,
+        timeout=max(5,min(120,int(os.getenv("FOOTBALL_AGENT_TIMEOUT","60"))))
+        reply=Client(host="http://127.0.0.1:11434",timeout=timeout).chat(model=model,
              messages=[{"role":"system","content":rules},{"role":"user","content":question}],
-             format="json",think=False,
-             options={"num_predict":700,"temperature":0})
+             format=Plan.model_json_schema(),think=False,
+             options={"num_predict":850,"temperature":0})
         text=reply.message.content
     else:
         raise ValueError("Unknown provider")

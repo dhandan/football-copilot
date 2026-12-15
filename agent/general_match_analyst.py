@@ -62,7 +62,7 @@ class Query(_Strict):
     direction: Literal["asc", "desc"] = "desc"
     sort_by: Literal["Date", "GoalsFor", "GoalsAgainst", "Points", "GoalDifference"] = "Date"
     streak: Literal["unbeaten","winning","winless","losing","scoring","clean_sheet"] = "unbeaten"
-    limit: int = Field(default=10, ge=1, le=25)
+    limit: int = Field(default=10, ge=1, le=50)
     from_date: str | None = None
     to_date: str | None = None
 
@@ -410,6 +410,14 @@ def _compile_compact(question: str, concise: _CompactPlan,
         if d["mode"]=="aggregate" and not fields["teams"] and not d["group_by"]:
             if re.search(r"\b(?:who|which|clubs?|teams?|sides?)\b",question,re.I):
                 d["group_by"]=["Team"]
+        # A complete ranked table should contain every loaded club, not an
+        # arbitrary model-chosen top ten. This is generic output scope,
+        # not a question/metric-specific scripted analytical answer.
+        if (d["mode"]=="aggregate" and
+                ("Team" in d["group_by"] or not fields["teams"]) and
+                re.search(r"\\b(?:all|full|complete|ranked|ranking|table)\\b",question,re.I) and
+                not re.search(r"\\b(?:top|bottom|first|last)\\s+\\d+\\b",question,re.I)):
+            d["limit"]=min(50,len(get_teams()))
         if d["mode"]=="matches" and re.search(
             r"\b(?:biggest|heaviest|worst)\b.{0,35}\b(?:defeats?|loss(?:es)?)\b",
             question,re.I

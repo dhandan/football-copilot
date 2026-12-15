@@ -43,6 +43,20 @@ git switch main
 git pull --ff-only origin main
 ```
 
+**Simplest local setup (after installing Ollama once):**
+
+```bash
+bash scripts/launch_general_ai.sh
+```
+
+This checks for a running localhost Ollama service, starts it if needed, pulls
+the configured free model if it is missing, then runs the normal browser
+application on Codespaces port 8501. It **does not install system software,
+request credentials, register any paid service or open a public port**. The
+model pull uses Codespaces storage/bandwidth. Switch on **AI general match
+analyst (experimental)** in the sidebar; it remains OFF by default until
+genuine model quality has passed independent release acceptance.
+
 Two valid *alternative* AI providers, neither requiring paid inference:
 
 **Local Qwen** (no cloud API key):

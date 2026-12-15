@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pandas as pd
 
-from scripts.gameweek_cumulative import calculate
 from scripts.score_gameweek_four_way import verify_manifest
 
 
@@ -13,9 +12,13 @@ def publish(root: Path, gameweek: int):
     out = root / "docs/gameweeks" / f"GW{gameweek:02d}_POSTMATCH.md"
     if out.exists():
         raise FileExistsError("Post-match journal already exists; no overwrite")
-    _, summary, season, _, _, _ = calculate(root, gameweek)
     live = root / "data/live"
     stem = f"2026_27_gw{gameweek:02d}"
+    summary = pd.read_csv(live/"evaluations"/f"2026_27_gw06_gw{gameweek:02d}_comparable_summary.csv")
+    tracker = pd.read_csv(live/"evaluations"/"2026_27_season_performance.csv")
+    if len(summary) != 7 or list(tracker.Gameweek) != list(range(1,gameweek+1)):
+        raise ValueError("Cumulative archival release not complete")
+    season = tracker.iloc[-1].to_dict()
     results = pd.read_csv(live/"results"/f"{stem}_results.csv")
     manifest = verify_manifest(root, gameweek, results)
     four = pd.read_csv(live/"evaluations"/f"{stem}_four_way_summary.csv")

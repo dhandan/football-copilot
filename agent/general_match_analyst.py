@@ -320,8 +320,11 @@ class GeneralMatchAnalyst:
             validated=plan if isinstance(plan,Plan) else Plan.model_validate(plan)
             evidence=execute_plan(validated)
             self.context[thread_id]=validated.model_dump()
+            tools=[{"tool":"general_match_query","arguments":item["query"],
+                    "result":{"source":item["source"],"data":item["rows"],
+                              "season_scope":item["season_scope"]}} for item in evidence]
             return {"route":"ai_general_match_analysis","complete":True,
-                    "answer":render_plan(question,evidence),"evidence":evidence,
+                    "answer":render_plan(question,evidence),"evidence":tools,
                     "trace":["llm_proposed_typed_plan","validated_read_only_query",
                              "deterministic_answer"],"followups":[],
                     "planner_requests":1}

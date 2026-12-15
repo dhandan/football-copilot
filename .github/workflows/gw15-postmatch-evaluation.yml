@@ -12,6 +12,8 @@ on:
       - 'tests/test_gw15_scoring.py'
       - 'tests/test_gw15_postmatch_integrity.py'
       - 'reports/gw15_independent_results_manifest.json'
+      - 'tests/test_v2_gw14_freshness_e2e.py'
+      - 'scripts/evaluate_v2_realworld_40.py'
   workflow_dispatch:
 
 permissions:

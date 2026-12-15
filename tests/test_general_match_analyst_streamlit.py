@@ -16,7 +16,7 @@ APP = str(Path(__file__).resolve().parent.parent / "app" / "streamlit_app.py")
 class MainAppGeneralAITests(unittest.TestCase):
     def test_main_app_general_question_executes_real_db(self):
         def planner(system, question, response_format):
-            self.assertIn("Loaded catalog:", system)
+            self.assertIn("ANALYSIS PLANNER", system)
             self.assertIn("clean sheets", question.lower())
             return json.dumps({"queries":[{
                 "mode":"aggregate",

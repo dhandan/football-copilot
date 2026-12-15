@@ -149,6 +149,35 @@ class GeneralMatchAnalysisTests(unittest.TestCase):
         rows=execute_plan(plan)[0]["rows"]
         self.assertEqual(len(rows),20)
 
+    def test_four_distinct_compact_plans_execute_actual_db_without_scripted_answer_rules(self):
+        scenarios = [
+            ("Which club had the most clean sheets in 2023/24?",
+             {"mode":"aggregate","metric":"clean_sheets","group_by":["Team"],"limit":20},
+             "aggregate", "2023/24"),
+            ("Which team had the longest unbeaten run in 2023/24?",
+             {"mode":"streak","streak":"unbeaten","limit":20},
+             "streak", "2023/24"),
+            ("Which club improved most in points between 2023/24 and 2024/25?",
+             {"mode":"delta","metric":"points","limit":20},
+             "delta", "2024/25"),
+            ("Show Arsenal's biggest away defeats in 2023/24.",
+             {"mode":"matches","sort_by":"GoalDifference","direction":"asc","limit":5},
+             "matches", "2023/24"),
+        ]
+        for question, compact, expected_mode, season in scenarios:
+            with self.subTest(question=question), patch(
+                "agent.groq_v2._chat",
+                return_value=json.dumps({"queries":[compact]}),
+            ):
+                bot=GeneralMatchAnalyst(provider="groq")
+                output=bot.ask(question,thread_id="independent-scenario")
+                self.assertTrue(output["complete"],output.get("trace"))
+                self.assertEqual(output["route"],"ai_general_match_analysis")
+                self.assertIn(season,output["answer"])
+                self.assertEqual(output["evidence"][0]["arguments"]["mode"],expected_mode)
+                self.assertTrue(output["evidence"][0]["result"]["data"])
+                self.assertIn("database/football.duckdb",output["answer"])
+
     def test_provider_cannot_smuggle_executable_sql(self):
         raw={"queries":[{"mode":"aggregate","metric":"points",
                          "query":"DROP TABLE team_match_stats"}]}

@@ -11,6 +11,8 @@ Reports: reports/v2_acceptance/*.json and *.md (untracked CI artifacts).
 from __future__ import annotations
 
 import json
+import math
+import time
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -166,11 +168,14 @@ def main():
         case_id,category,question,route,teams,window,season,*extra=row
         bot=ProductConversation() # no Groq: reproducible, no hallucinated numbers
         seed=extra[0] if extra else ()
+        thread_started=time.perf_counter()
+        question_started=None
         try:
             for prompt in seed:
                 first=bot.ask(prompt,thread_id=case_id)
                 if not first.get("complete"):
                     raise AssertionError("context seed did not complete")
+            question_started=time.perf_counter()
             result=bot.ask(question,thread_id=case_id)
             errors=_facts(result,route,teams,window,season)
             actual_route=result.get("route")
@@ -179,8 +184,14 @@ def main():
             errors=[f"raised {type(exc).__name__}"]
             actual_route="exception"
             answer_excerpt=""
+        measured_at=time.perf_counter()
+        thread_elapsed_ms=round((measured_at-thread_started)*1000,2)
+        question_elapsed_ms=(round((measured_at-question_started)*1000,2)
+                             if question_started is not None else None)
         outcomes.append({
             "id":case_id,"category":category,"question":question,
+            "thread_elapsed_ms":thread_elapsed_ms,
+            "question_elapsed_ms":question_elapsed_ms,
             "expected_route":route,"actual_route":actual_route,
             "answered":actual_route in (LIVE,FULL) and not errors,
             "safe_limitation":route==UNSUPPORTED and not errors,
@@ -193,12 +204,24 @@ def main():
     counts=Counter(x["category"] for x in outcomes)
     passed=sum(x["passed"] for x in outcomes)
     answered=sum(x["answered"] for x in outcomes)
+    # Percentile measured on actually executed final questions only. This
+    # excludes failed context seeds; it is NOT hosted LLM or browser latency.
+    measured=sorted(x["question_elapsed_ms"] for x in outcomes
+                    if x["question_elapsed_ms"] is not None)
+    latency={
+        "measurement":"offline local deterministic ProductConversation final-turn wall clock; not Groq or hosted UI",
+        "measured_questions":len(measured),
+        "median_ms":measured[(len(measured)-1)//2] if measured else None,
+        "p95_ms":measured[math.ceil(.95*len(measured))-1] if measured else None,
+        "maximum_ms":measured[-1] if measured else None,
+    }
     report={
         "benchmark":"V2 40 realistic queries (offline reproducible facts-first, no live Groq)",
         "season":"2026/27",
         "source_ceiling":f"GW{LATEST_GW} verified repository result files; no claim of live deployment",
         "date_utc":datetime.now(timezone.utc).isoformat(),
         "cases":40,
+        "offline_latency":latency,
         "verified_acceptance_passed":passed,
         "verified_acceptance_failed":40-passed,
         "fully_answered":answered,
@@ -217,6 +240,13 @@ def main():
         f"**Expectation passed:** {passed}/40 | **Fully answered:** {answered}/40 | "
         f"**Safe limitations:** {report['safe_unsupported']}/40 | "
         f"**Failed:** {40-passed}/40",
+        "",
+        "## Offline timing (not hosted or model-inference latency)",
+        f"Measured final turns: {latency['measured_questions']}; "
+        f"median {latency['median_ms']} ms; P95 {latency['p95_ms']} ms; "
+        f"maximum {latency['maximum_ms']} ms.",
+        "Includes local deterministic routing and tool execution; excludes hosted "
+        "Groq/Qwen inference, Streamlit browser rendering, network and human perception.",
         "",
         "| ID | Type | Expected | Actual | Assessment |",
         "|:--|:--|:--|:--|:--|"]

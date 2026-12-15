@@ -34,5 +34,9 @@ jobs:
           FOOTBALL_GROQ_ENABLED: '0'
           FOOTBALL_V2_FACTS_FIRST: '0'
         run: python -m unittest discover -s tests -v
+      - name: Assert previously unseen natural-language V2 paraphrase cases against real sources
+        env:
+          FOOTBALL_GROQ_ENABLED: '0'
+        run: python -m unittest tests.test_v2_natural_window_paraphrases -v
       - name: Validate retained project assets
         run: python scripts/validate_project.py

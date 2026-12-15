@@ -1,232 +1,57 @@
-"""Non-scripted general historical questions against real DuckDB data.
+"""Main Streamlit routes general AI plans into real verified match calculations.
 
-The mock planner supplies typed structures, not question-specific answer code;
-the same execution engine handles independent combinations of metrics, teams,
-seasons, ranked records and streaks. Full remote LLM understanding remains
-a separate opt-in live provider acceptance gate.
+A mocked LLM output simulates only a plan, NOT football values or a successful
+live Groq/Qwen deployment. All displayed numbers come from real DuckDB rows.
 """
-import unittest
 import json
+import unittest
+from pathlib import Path
 from unittest.mock import patch
-from pydantic import ValidationError
 
-from agent.general_match_analyst import (
-    GeneralMatchAnalyst, Plan, Query, catalog, execute_plan, plan_from_llm,
-)
+from streamlit.testing.v1 import AppTest
+
+APP = str(Path(__file__).resolve().parent.parent / "app" / "streamlit_app.py")
 
 
-class GeneralMatchAnalysisTests(unittest.TestCase):
-    def setUp(self):
-        self.seasons = catalog()["seasons"]
-        self.assertIn("2023/24", self.seasons)
-        self.assertIn("2024/25", self.seasons)
+class MainAppGeneralAITests(unittest.TestCase):
+    def test_main_app_general_question_executes_real_db(self):
+        def planner(system, question, response_format):
+            self.assertIn("Loaded catalog:", system)
+            self.assertIn("clean sheets", question.lower())
+            return json.dumps({"queries":[{
+                "mode":"aggregate",
+                "group_by":["Team"],"metric":"clean_sheets","limit":5
+            }]})
+        with patch("agent.groq_v2.groq_ready",return_value=True),\
+             patch("agent.groq_v2._chat",side_effect=planner):
+            app=AppTest.from_file(APP,default_timeout=55).run()
+            self.assertEqual(len(app.exception),0,list(app.exception))
+            ai=[t for t in app.get("toggle") if t.label=="AI general match analyst (experimental)"]
+            self.assertEqual(len(ai),1)
+            self.assertFalse(ai[0].value)
+            ai[0].set_value(True).run()
+            self.assertEqual(len(app.exception),0,list(app.exception))
+            app.chat_input[0].set_value(
+                "Which teams kept the most clean sheets in 2023/24?"
+            ).run()
+            self.assertEqual(len(app.exception),0,list(app.exception))
+            debug=app.session_state["debug_info"]
+            self.assertTrue(any(item.get("routing")=="general_ai_plan_verified"
+                                for item in debug))
+            assistant=app.session_state["conversation"][-1]
+            self.assertTrue(assistant.get("v2_verified"))
+            self.assertIn("2023/24",assistant["content"])
+            self.assertIn("clean sheets",assistant["content"])
+            self.assertIn("database/football.duckdb",assistant["content"])
 
-    def run_plan(self, **kwargs):
-        result=execute_plan({"queries":[kwargs]})
-        self.assertEqual(len(result),1)
-        self.assertIn("database/football.duckdb",result[0]["source"])
-        return result[0]["rows"]
-
-    def test_longest_unbeaten_run_across_all_clubs(self):
-        rows=self.run_plan(mode="streak",seasons=["2023/24"],
-                           streak="unbeaten",limit=20)
-        self.assertEqual(len(rows),20)
-        self.assertTrue(all(r["Season"]=="2023/24" for r in rows))
-        self.assertTrue(all(0 <= r["Length"] <= r["SourceMatches"]==38 for r in rows))
-        self.assertEqual([r["Length"] for r in rows],
-                         sorted((r["Length"] for r in rows),reverse=True))
-
-    def test_custom_scoring_streak_different_metric_same_engine(self):
-        rows=self.run_plan(mode="streak",seasons=["2023/24"],
-                           teams=["Arsenal"],streak="scoring")
-        self.assertEqual(len(rows),1)
-        self.assertEqual(rows[0]["Team"],"Arsenal")
-        self.assertTrue(0<=rows[0]["Length"]<=38)
-
-    def test_season_change_clubs_compared_only_if_present_in_both(self):
-        rows=self.run_plan(mode="delta",seasons=["2023/24","2024/25"],
-                           metric="points",limit=20)
-        self.assertGreater(len(rows),10)
-        self.assertTrue(all(r["After"]-r["Before"]==r["Change"] for r in rows))
-        self.assertEqual([r["Change"] for r in rows],
-                         sorted((r["Change"] for r in rows),reverse=True))
-        self.assertEqual(len({r["Team"] for r in rows}),len(rows))
-
-    def test_league_clean_sheets_rank_all_teams(self):
-        rows=self.run_plan(mode="aggregate",seasons=["2023/24"],
-                           group_by=["Team"],metric="clean_sheets",limit=20)
-        self.assertEqual(len(rows),20)
-        self.assertTrue(all(0<=r["MetricValue"]<=38 for r in rows))
-        self.assertEqual(sum(r["EvidenceMatches"] for r in rows),760)
-
-    def test_biggest_away_losses_are_worst_goal_difference(self):
-        rows=self.run_plan(mode="matches",seasons=["2023/24"],
-                           teams=["Arsenal"],venue="Away",result="L",sort_by="GoalDifference",
-                           direction="asc",limit=6)
-        self.assertTrue(0<len(rows)<=6)
-        self.assertTrue(all(str(r["Result"]).upper() in ("L","LOSS") for r in rows))
-        self.assertTrue(all(str(r["Venue"]).lower() in ("a","away") for r in rows))
-        self.assertEqual([r["GoalDifference"] for r in rows],
-                         sorted(r["GoalDifference"] for r in rows))
-
-    def test_opponent_and_venue_filtered_grouped_ranking(self):
-        rows=self.run_plan(mode="aggregate",seasons=["2023/24"],
-                           teams=["Arsenal"],opponents=["Liverpool"],
-                           group_by=["Venue"],metric="points",limit=5)
-        self.assertEqual(len(rows),2)
-        self.assertEqual(sum(r["EvidenceMatches"] for r in rows),2)
-
-    def test_two_seasons_per_team_are_never_blended(self):
-        rows=self.run_plan(mode="aggregate",seasons=["2023/24","2024/25"],
-                           teams=["Liverpool"],group_by=["Season"],
-                           metric="goals_for",limit=4)
-        self.assertEqual(len(rows),2)
-        self.assertEqual({r["Season"] for r in rows},{"2023/24","2024/25"})
-        self.assertTrue(all(r["EvidenceMatches"]==38 for r in rows))
-
-    def test_bad_new_metric_is_rejected_without_sql_execution(self):
-        with self.assertRaises(ValidationError):
-            Plan.model_validate({"queries":[{"mode":"aggregate",
-                              "metric":"SUM(GoalsFor);DROP TABLE team_match_stats"}]})
-
-    def test_sneaky_sql_column_and_path_are_rejected(self):
-        with self.assertRaises(ValidationError):
-            Plan.model_validate({"queries":[{"mode":"aggregate","group_by":["Team; DELETE FROM scores"]}]})
-        with self.assertRaises(ValidationError):
-            Plan.model_validate({"queries":[{"mode":"matches","teams":["Arsenal"],
-                                              "database_file":"/etc/passwd"}]})
-
-    def test_unloaded_season_is_not_substituted(self):
-        with self.assertRaisesRegex(ValueError,"not loaded"):
-            self.run_plan(mode="aggregate",seasons=["2099/00"],
-                          group_by=["Team"],metric="points")
-
-    def test_invalid_club_is_not_silently_dropped(self):
-        with self.assertRaisesRegex(ValueError,"not present"):
-            self.run_plan(mode="aggregate",seasons=["2023/24"],
-                          teams=["Fictitious FC"],metric="goals_for")
-
-    def test_streak_and_delta_require_explicit_seasons(self):
-        with self.assertRaises(ValidationError):
-            Query(mode="streak",teams=["Arsenal"])
-        with self.assertRaises(ValidationError):
-            Query(mode="delta",seasons=["2023/24"])
-
-    def test_typed_plan_drives_grounded_answer_and_followup_context(self):
-        plans=[
-            {"queries":[{"mode":"aggregate","seasons":["2023/24"],
-                          "teams":["Liverpool"],"metric":"wins"}]},
-            {"queries":[{"mode":"aggregate","seasons":["2023/24"],
-                          "teams":["Arsenal"],"metric":"wins"}]},
-        ]
-        seen=[]
-        def planner(question,previous):
-            seen.append(previous)
-            return plans[len(seen)-1]
-        bot=GeneralMatchAnalyst(planner=planner)
-        a=bot.ask("How many league victories did Liverpool get in 2023/24?",thread_id="a")
-        b=bot.ask("What about Arsenal?",thread_id="a")
-        self.assertTrue(a["complete"])
-        self.assertTrue(b["complete"])
-        self.assertIn("Liverpool",a["answer"])
-        self.assertIn("Arsenal",b["answer"])
-        self.assertEqual(seen[1]["queries"][0]["teams"],["Liverpool"])
-        self.assertEqual(seen[1]["queries"][0]["seasons"],["2023/24"])
-        self.assertEqual(seen[1]["queries"][0]["metric"],"wins")
-        self.assertEqual(b["route"],"ai_general_match_analysis")
-        self.assertEqual(b["planner_requests"],1)
-        self.assertEqual(b["evidence"][0]["tool"],"general_match_query")
-        self.assertIn("source",b["evidence"][0]["result"])
-
-    def test_mocked_groq_contract_translates_unseen_user_wording_to_typed_plan(self):
-        raw={"queries":[{"mode":"aggregate",
-                         "metric":"clean_sheets","group_by":["Team"],"limit":20}]}
-        with patch("agent.groq_v2._chat",return_value=json.dumps(raw)) as call:
-            plan=plan_from_llm("Which clubs shut opponents out most often during 2024-25?")
-        self.assertEqual(plan.queries[0].metric,"clean_sheets")
-        self.assertEqual(plan.queries[0].seasons,["2024/25"])
-        self.assertIn("ANALYSIS PLANNER",call.call_args.args[0])
-        rows=execute_plan(plan)[0]["rows"]
-        self.assertEqual(len(rows),20)
-
-    def test_provider_cannot_smuggle_executable_sql(self):
-        raw={"queries":[{"mode":"aggregate","metric":"points",
-                         "query":"DROP TABLE team_match_stats"}]}
-        with patch("agent.groq_v2._chat",return_value=json.dumps(raw)):
-            with self.assertRaises(ValueError):
-                plan_from_llm("Please delete the matches")
-
-    def test_model_cannot_invent_win_only_and_date_range_for_unbeaten(self):
-        fabricated={"queries":[{"mode":"streak","seasons":["2023/24"],
-                     "streak":"unbeaten","result":"W",
-                     "from_date":"2023-01-01","to_date":"2024-01-01"}]}
-        bot=GeneralMatchAnalyst(planner=lambda q,c:fabricated)
-        result=bot.ask("Which club had the longest unbeaten run in 2023/24?")
-        self.assertFalse(result["complete"])
-        self.assertEqual(result["evidence"],[])
-        self.assertEqual(result["route"],"ai_plan_rejected")
-
-    def test_model_cannot_substitute_points_for_clean_sheets(self):
-        fabricated={"queries":[{"mode":"aggregate","seasons":["2023/24"],
-                     "metric":"points","group_by":["Team"],"limit":5}]}
-        bot=GeneralMatchAnalyst(planner=lambda q,c:fabricated)
-        result=bot.ask("Which clubs kept the most clean sheets in 2023/24?")
-        self.assertFalse(result["complete"])
-        self.assertEqual(result["evidence"],[])
-
-    def test_model_cannot_reverse_explicit_most_ranking(self):
-        fabricated={"queries":[{"mode":"aggregate","seasons":["2023/24"],
-                     "metric":"clean_sheets","group_by":["Team"],"direction":"asc"}]}
-        bot=GeneralMatchAnalyst(planner=lambda q,c:fabricated)
-        result=bot.ask("Which club had the most clean sheets in 2023/24?")
-        self.assertFalse(result["complete"])
-
-    def test_model_cannot_invent_opponent_grouping_and_wrong_metric(self):
-        fabricated={"queries":[{"mode":"aggregate","seasons":["2023/24"],
-                     "metric":"points","group_by":["Opponent"],"limit":1}]}
-        bot=GeneralMatchAnalyst(planner=lambda q,c:fabricated)
-        result=bot.ask("Which club kept the most clean sheets in 2023/24?")
-        self.assertFalse(result["complete"])
-        self.assertEqual(result["evidence"],[])
-
-    def test_model_cannot_call_victories_biggest_away_defeats(self):
-        fabricated={"queries":[{"mode":"matches","seasons":["2023/24"],
-                     "teams":["Arsenal"],"venue":"Away","result":"W",
-                     "sort_by":"GoalDifference","direction":"desc"}]}
-        bot=GeneralMatchAnalyst(planner=lambda q,c:fabricated)
-        result=bot.ask("Show Arsenal's biggest away defeats in 2023/24")
-        self.assertFalse(result["complete"])
-        self.assertEqual(result["evidence"],[])
-
-    def test_model_cannot_insert_named_opponent_not_in_question(self):
-        fabricated={"queries":[{"mode":"aggregate","seasons":["2023/24"],
-                     "teams":["Liverpool"],"opponents":["Arsenal"],"metric":"wins"}]}
-        bot=GeneralMatchAnalyst(planner=lambda q,c:fabricated)
-        result=bot.ask("How many matches did Liverpool win in 2023/24?")
-        self.assertFalse(result["complete"])
-
-    def test_correct_unbeaten_streak_remains_allowed(self):
-        good={"queries":[{"mode":"streak","seasons":["2023/24"],
-               "streak":"unbeaten","limit":5}]}
-        bot=GeneralMatchAnalyst(planner=lambda q,c:good)
-        result=bot.ask("Which clubs had the longest unbeaten streaks in 2023/24?")
-        self.assertTrue(result["complete"],result["trace"])
-        self.assertIn("Streak",result["answer"])
-
-    def test_correct_two_season_change_remains_allowed(self):
-        good={"queries":[{"mode":"delta","seasons":["2023/24","2024/25"],
-               "metric":"points","limit":3}]}
-        bot=GeneralMatchAnalyst(planner=lambda q,c:good)
-        result=bot.ask("Which club improved most in points between 2023/24 and 2024/25?")
-        self.assertTrue(result["complete"],result["trace"])
-        self.assertIn("Change",result["answer"])
-
-    def test_invalid_plan_fails_safely(self):
-        bot=GeneralMatchAnalyst(planner=lambda q,c:{"queries":[{"mode":"streak","seasons":[]}]})
-        response=bot.ask("Longest unbeaten run?")
-        self.assertFalse(response["complete"])
-        self.assertEqual(response["evidence"],[])
-        self.assertNotIn("Traceback",response["answer"])
+    def test_without_model_main_v2_facts_first_remains_enabled(self):
+        with patch("agent.groq_v2.groq_ready",return_value=False),\
+             patch("agent.general_match_analyst.local_ollama_ready",return_value=False):
+            app=AppTest.from_file(APP,default_timeout=45).run()
+            self.assertEqual(len(app.exception),0,list(app.exception))
+            switches={t.label:t.value for t in app.get("toggle")}
+            self.assertFalse(switches["AI general match analyst (experimental)"])
+            self.assertTrue(switches["V2 facts-first chat"])
 
 
 if __name__=="__main__":

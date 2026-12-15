@@ -161,7 +161,7 @@ def build_cumulative():
             if len(group)!=expected_games and name=="GW8-GW15":
                 raise ValueError("Adaptive/four-way same window incomplete")
             if name=="GW6-GW15" and approach=="Adaptive":
-                # Never give 70-match adaptive a false 90-match denominator.
+                # Never give 80-match adaptive a false 100-match denominator.
                 continue
             if len(group)!=expected_games:
                 raise ValueError(f"Unexpected {approach} sample in {name}")
@@ -211,7 +211,7 @@ def main():
     # All in-memory source joins and tracker guards validated before publishing.
     tracker_path=LIVE/'evaluations/2026_27_season_performance.csv'
     existing=pd.read_csv(tracker_path)
-    if 14 in existing.Gameweek.to_list() or len(existing)!=14:
+    if 15 in existing.Gameweek.to_list() or len(existing)!=14:
         raise ValueError('Existing season tracker is not the frozen GW1-GW14 baseline')
     fixture.to_csv(fixture_path,index=False)
     summary.to_csv(summary_path,index=False)

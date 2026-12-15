@@ -386,6 +386,15 @@ def _compile_compact(question: str, concise: _CompactPlan,
     for item in concise.queries:
         d=item.model_dump()
         fields=dict(source)
+        if d["mode"] in ("delta","streak","matches"):
+            # Grouping has no meaning for these operations, and must not
+            # become an invented restriction in the semantic audit.
+            d["group_by"]=[]
+        if d["mode"]=="delta":
+            if re.search(r"\b(?:points?|pts)\b",question,re.I):
+                d["metric"]="points"
+            if re.search(r"\b(?:improved most|biggest improvement|most improved)\b",question,re.I):
+                d["direction"]="desc"
         if d["mode"] in ("streak","delta"):
             fields["opponents"]=source["opponents"]
         else:
@@ -399,7 +408,7 @@ def _compile_compact(question: str, concise: _CompactPlan,
             if d["mode"]=="matches":
                 fields["result"]=result
         if d["mode"]=="aggregate" and not fields["teams"] and not d["group_by"]:
-            if re.search(r"\b(?:clubs?|teams?|sides?)\b",question,re.I):
+            if re.search(r"\b(?:who|which|clubs?|teams?|sides?)\b",question,re.I):
                 d["group_by"]=["Team"]
         if d["mode"]=="matches" and re.search(
             r"\b(?:biggest|heaviest|worst)\b.{0,35}\b(?:defeats?|loss(?:es)?)\b",
@@ -594,10 +603,25 @@ class GeneralMatchAnalyst:
                              "deterministic_answer"],"followups":[],
                     "planner_requests":1}
         except (ValueError,KeyError,TypeError) as exc:
+            # Only a closed allow-list of static application guard messages
+            # can be exported; no prompts, model outputs or error payloads.
+            safe_codes = {
+                "AI failed to calculate an explicitly requested metric": "metric_mismatch",
+                "AI reversed an explicit maximum ranking": "ranking_mismatch",
+                "AI reversed a requested improvement ranking": "ranking_mismatch",
+                "AI omitted team dimension from requested club ranking": "grouping_mismatch",
+                "AI grouped by opposing teams when user did not ask": "grouping_mismatch",
+                "AI omitted or invented a requested historical season": "season_mismatch",
+                "AI introduced an unrequested historical season": "season_mismatch",
+                "AI applied an outcome filter that invalidates streak/delta": "outcome_mismatch",
+                "AI introduced an unrequested opponent": "opponent_mismatch",
+            }
+            safe_code = safe_codes.get(str(exc), "unclassified")
             return {"route":"ai_plan_rejected","complete":False,
                     "answer":"I couldn't verify that analysis against the loaded match data. "
                              "Try specifying a team, season and a match-level statistic. "
                              "No football facts have been invented.",
                     "evidence":[],"trace":["unsupported_or_invalid_plan",
-                                          "safe_error_type:"+type(exc).__name__],
+                                          "safe_error_type:"+type(exc).__name__,
+                                          "safe_error_code:"+safe_code],
                     "followups":[],"planner_requests":1}

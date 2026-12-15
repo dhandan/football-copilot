@@ -85,12 +85,12 @@ class UnifiedGameweekTests(unittest.TestCase):
         source="data/live/evaluations/"
         old="2026_27_gw06_gw15_comparable_fixture_scores.csv"
         self.copy(source+old,source+old)
-        fixture=pd.read_csv(ROOT/source+"2026_27_gw15_four_way_fixture_scores.csv")
+        fixture=pd.read_csv(ROOT/(source+"2026_27_gw15_four_way_fixture_scores.csv"))
         fixture["Gameweek"]=16
         target=self.root/(source+"2026_27_gw16_four_way_fixture_scores.csv")
         target.parent.mkdir(parents=True,exist_ok=True)
         fixture.to_csv(target,index=False)
-        summary=pd.read_csv(ROOT/source+"2026_27_gw15_four_way_summary.csv")
+        summary=pd.read_csv(ROOT/(source+"2026_27_gw15_four_way_summary.csv"))
         summary["Gameweek"]=16
         summary.to_csv(self.root/(source+"2026_27_gw16_four_way_summary.csv"),index=False)
         for section in ("predictions","results"):

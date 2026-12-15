@@ -1,5 +1,10 @@
 # Football Copilot
 
+## V2 natural-language answer fidelity and offline timing — 15 December 2026
+
+[Latest/most-recent last-N intent and metric-faithfulness regression](docs/v2/NATURAL_LANGUAGE_WINDOW_RELIABILITY_2026-12-15.md). Facts-first V2 now recognises “most recent ten” and “latest five” as explicit match windows without confusing an historical last-N question with a full 38-match season. Also protects defensive wording from a generic comparison-lead override. The original 40-case benchmark now records per-case **offline final-turn latency** (median/P95/max), explicitly **not** a hosted browser or Groq measurement. New factual and conversational regression cases cover year/team/window follow-ups and unsupported requests. Existing default Streamlit route, model roles, frozen gameweeks and free/local-first design are unchanged. V2 issue #11 remains open for real-user and hosted quality readiness.
+
+
 ## Adaptive v1.0 formally retired before GW16 — 15 December 2026
 
 [Issue #41 decision and exact 80-fixture evidence](docs/model_governance/ADAPTIVE_V1_RETIREMENT_2026-12-15.md): retire the active weekly adaptive shadow from GW16. Across 80 same fixtures, adaptive and fixed 40/60 agreed on **80/80** 1X2 choices (both 36/80 correct), while adaptive's LL/Brier were marginally worse. The original GW8–GW15 80-match data remain immutable and the comparison stays available. **GW16+ runs three active forecast comparisons**: Model2 benchmark, fixed 40/60 provisional primary and market-only external comparator. No blend retuning, model promotion, or changed historical result. The original ≥56% OOT hurdle remains unmet.

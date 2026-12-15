@@ -475,6 +475,7 @@ def validate_question_alignment(question: str, plan: Plan,
     import re
     text = question.lower()
     prev = previous or {}
+    grounded = _grounded_dimensions(question, previous)
     prev_queries = prev.get("queries", []) if isinstance(prev, dict) else []
     allowed_previous = [q for q in prev_queries if isinstance(q, dict)]
     explicit_seasons = {
@@ -543,15 +544,18 @@ def validate_question_alignment(question: str, plan: Plan,
             if value and value not in question and not previous_had(key,value):
                 raise ValueError("AI invented exact date boundaries")
         for candidate in q.opponents:
-            if candidate.lower() not in text and not any(
+            if candidate.lower() not in text and candidate not in grounded["opponents"] and not any(
                 candidate in p.get("opponents",[]) for p in allowed_previous
             ):
                 raise ValueError("AI introduced an unrequested opponent")
         for candidate in q.teams:
-            if candidate.lower() not in text and not any(
+            if candidate.lower() not in text and candidate not in grounded["teams"] and not any(
                 candidate in p.get("teams",[]) for p in allowed_previous
             ):
                 raise ValueError("AI invented a team")
+        if (q.mode == "aggregate" and re.search(r"\b(?:which|what)\s+(?:club|clubs|team|teams)\b",text)
+                and "Team" not in q.group_by):
+            raise ValueError("AI omitted team dimension from requested club ranking")
         if (q.mode=="aggregate" and q.group_by and
                 "Opponent" in q.group_by and not
                 re.search(r"\b(?:opponent|opposition|against)\b",text)):

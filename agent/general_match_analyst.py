@@ -579,6 +579,96 @@ def validate_question_alignment(question: str, plan: Plan,
                 raise ValueError("AI did not rank defeats by actual goal margin")
 
 
+def try_verified_source_question(question: str) -> dict | None:
+    """Read-only fallback for simple league-wide records, no LLM required.
+
+    This is a small, explicitly bounded *offline* capability, not a claim to
+    understand all natural language. It reuses the same typed, source-backed
+    query engine as the LLM planner, rather than fabricating statistics.
+    Return None whenever question scope/metric is ambiguous.
+    """
+    import re
+    query = question.strip()
+    text = query.lower()
+    if not query or len(query) > 1000:
+        return None
+    if re.search(
+        r"\b(?:predict|forecast|gameweek|h07|odds|player|minute|"
+        r"half.time|xg|injur|assist|substitution)\b", text
+    ):
+        return None
+    # Only league-wide rankings. Named teams, if any, need the general
+    # analyst, otherwise a wrongly restricted "league winner" is misleading.
+    if re.search(
+        r"\b(?:which|what|who)\b", text
+    ) is None or not re.search(
+        r"\b(?:most|highest|longest|fewest|least)\b", text
+    ):
+        return None
+    season_tokens = re.findall(
+        r"\b(20\d{2})\s*[/\-]\s*(20\d{2}|\d{2})\b", query
+    )
+    seasons = list(dict.fromkeys(
+        f"{year}/{int(end) % 100:02d}" for year, end in season_tokens
+    ))
+    if len(seasons) > 1:
+        return None
+    # A missing year refers to every season in this *historical* DuckDB,
+    # never automatically the separate live FPL dataset.
+    if re.search(r"\b(?:this season|current season|last season)\b",text):
+        return None
+    if re.search(r"\b(?:unbeaten|winning streak|wins in a row|"
+                 r"consecutive wins|losing streak)\b",text):
+        if len(seasons) != 1:
+            return None
+        streak = ("unbeaten" if "unbeaten" in text else
+                  "winning" if "win" in text else "losing")
+        plan = Plan(queries=[Query(mode="streak",seasons=seasons,
+                                  streak=streak,limit=20)])
+    else:
+        patterns = (
+            (r"\b(?:win|wins|won|victor(?:y|ies))\b","wins"),
+            (r"\bclean sheets?\b","clean_sheets"),
+            (r"\b(?:goals? scored|goals? for)\b","goals_for"),
+            (r"\b(?:goals? conceded|goals? against)\b","goals_against"),
+            (r"\b(?:points?|pts)\b","points"),
+            (r"\b(?:draws?|drawn)\b","draws"),
+            (r"\b(?:losses|defeats)\b","losses"),
+        )
+        matched = {metric for pattern,metric in patterns
+                   if re.search(pattern,text)}
+        if len(matched)!=1:
+            return None
+        metric=next(iter(matched))
+        direction=("asc" if re.search(r"\b(?:fewest|least)\b",text)
+                   else "desc")
+        plan=Plan(queries=[Query(mode="aggregate",seasons=seasons,
+                                 group_by=["Team"],metric=metric,
+                                 direction=direction,limit=25)])
+    # The question must not refer to a particular club or a result-filter
+    # scope that this fallback cannot interpret.
+    if _grounded_dimensions(query,None)["teams"]:
+        return None
+    evidence=execute_plan(plan)
+    if not evidence or not evidence[0]["rows"]:
+        return None
+    typed = [
+        {"tool":"general_match_query","arguments":item["query"],
+         "result":{"source":item["source"],"data":item["rows"],
+                   "season_scope":item["season_scope"]}}
+        for item in evidence
+    ]
+    answer=render_plan(question,evidence)
+    answer += (
+        "\n\n*Scope: historical seasons loaded in DuckDB only. "
+        "This result uses verified match records without an AI model.*"
+    )
+    return {"route":"verified_database_fallback","complete":True,
+            "answer":answer,"evidence":typed,
+            "trace":["deterministic_source_fallback"],"followups":[],
+            "planner_requests":0}
+
+
 class GeneralMatchAnalyst:
     def __init__(self, planner=None, provider="groq"):
         self.planner=planner

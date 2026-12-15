@@ -1,0 +1,38 @@
+name: User reported football questions must work without AI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'agent/general_match_analyst.py'
+      - 'app/streamlit_app.py'
+      - 'tests/test_user_reported_question_failures.py'
+      - '.github/workflows/user-question-fallback-regression.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  actual-questions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      FOOTBALL_GROQ_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install existing free cloud dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements-cloud.txt
+      - name: Exact user question browser plus factual database acceptance
+        run: python -m unittest tests.test_user_reported_question_failures -v
+      - name: Existing general AI and production V2 tests
+        run: python -m unittest tests.test_general_match_analyst tests.test_general_match_analyst_streamlit tests.test_v2_release_app -v
+      - name: Retained fixed 40-question acceptance
+        run: python -m scripts.evaluate_v2_realworld_40
+      - name: Verify project and historical sources untouched
+        run: |
+          python scripts/validate_project.py
+          test -z "$(git status --porcelain --untracked-files=no)"

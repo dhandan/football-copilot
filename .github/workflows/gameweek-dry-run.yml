@@ -1,0 +1,79 @@
+name: Gameweek reusable source and model dry-run
+
+on:
+  push:
+    branches: [feature/gw16-readiness-dryrun]
+    paths:
+      - '.github/workflows/gameweek-dry-run.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/gameweek-dry-run.yml'
+      - 'scripts/gameweek_lifecycle.py'
+      - 'scripts/gameweek_release_gate.py'
+      - 'scripts/run_gameweek_once.py'
+  workflow_dispatch:
+    inputs:
+      gameweek:
+        description: '2026/27 Premier League gameweek to inspect (dry run only)'
+        required: true
+        default: '16'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gameweek-dryrun-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  readiness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      TARGET_GW: ${{ inputs.gameweek || '16' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install current open-source prediction runtime
+        run: python -m pip install --disable-pip-version-check -r requirements-cloud.txt
+      - name: Read-only release preflight (never write official evidence)
+        run: |
+          test "$TARGET_GW" -ge 1 && test "$TARGET_GW" -le 38
+          python -m scripts.gameweek_lifecycle --gameweek "$TARGET_GW" --phase preflight
+      - name: Independent archived-FPL fixture count and source lead audit
+        run: |
+          python - <<'PY'
+          import os
+          import pandas as pd
+          from scripts.run_gameweek_once import fpl_data, get_fixtures
+          gw = int(os.environ['TARGET_GW'])
+          bootstrap, all_fixtures, source = fpl_data(True)
+          fixtures = get_fixtures(bootstrap, all_fixtures, gw)
+          now = pd.Timestamp.now(tz='UTC')
+          leads = (fixtures['KickoffUTC']-now).dt.total_seconds()/3600
+          if len(fixtures) != 10 or fixtures.FixtureId.nunique() != 10:
+              raise RuntimeError('Exactly ten distinct FPL fixture identities required')
+          if not leads.ge(24).all():
+              raise RuntimeError(f'GW{gw} dry run T-24 eligibility is {int(leads.ge(24).sum())}/10')
+          print(f'GW{gw} ARCHIVED FPL PREMATCH DRY RUN: {len(fixtures)}/10 fixtures, earliest lead {leads.min():.2f}h, no writes; snapshot={source}')
+          print(fixtures[['FixtureDate','FixtureTime','HomeTeam','AwayTeam','FixtureId']].to_string(index=False))
+          PY
+      - name: Generate current archived results-based Model2 forecasts in memory
+        run: python scripts/run_gameweek_once.py --gameweek "$TARGET_GW" --dry-run
+      - name: Prove dry-run did not create/modify files or consume market credentials
+        run: |
+          prefix=$(printf '2026_27_gw%02d' "$TARGET_GW")
+          test ! -e "data/live/predictions/${prefix}_predictions.csv"
+          test ! -e "data/live/challenger_predictions/${prefix}_market_shadow_predictions.csv"
+          test ! -e "data/live/results/${prefix}_results.csv"
+          test ! -e "docs/gameweeks/GW$(printf '%02d' "$TARGET_GW").md"
+          if compgen -G "data/live/market/${prefix}_opening_market_official_*.csv" >/dev/null; then
+            echo 'Unexpected official market snapshot exists in the dry-run checkout'
+            exit 1
+          fi
+          test -z "$(git status --porcelain)"
+          echo 'DRY-RUN PASS: source gate, ten fixtures, T-24, Model2, clean checkout; no live odds or official writes'

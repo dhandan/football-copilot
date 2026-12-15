@@ -1,5 +1,10 @@
 # Football Copilot
 
+## GW16 model governance: retire adaptive v1.0
+
+[Registered decision and full paired GW8–GW15 evidence](model_governance/ADAPTIVE_V1_RETIREMENT_2026-12-15.md). Adaptive made no different argmax 1X2 selection on 80/80 fixtures and scored slightly worse LL/Brier than fixed 40/60; it is retired from new releases, without modifying the archived 80-match experiment. The three remaining GW16+ approaches are Model2 benchmark, fixed 40/60 provisional primary and market-only external reference. The original frozen outcomes and weights remain intact.
+
+
 ## Reusable official five-stage gameweek release
 
 [Single parameterised lifecycle and failure/retry rules](gameweeks/UNIFIED_RELEASE.md) · [controlled GitHub release workflow](../.github/workflows/gameweek-official-release.yml). Implemented source capture, ten-result FPL audit, independent two-publisher check, four-model scoring and append-only cumulative cohort. **Operational verification remains outstanding:** the live GW15 second-source check did not have all 10 confirmations; no independent verification was fabricated, and no GW16 official freeze has yet run. [Issue #8](https://github.com/dhandan/football-copilot/issues/8) stays open.

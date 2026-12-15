@@ -88,11 +88,13 @@ class UnifiedGameweekTests(unittest.TestCase):
         old="2026_27_gw06_gw15_comparable_fixture_scores.csv"
         self.copy(source+old,source+old)
         fixture=pd.read_csv(ROOT/(source+"2026_27_gw15_four_way_fixture_scores.csv"))
+        fixture=fixture.loc[fixture.Approach.ne("AdaptiveMarketConfidence_v1.0")].copy()
         fixture["Gameweek"]=16
         target=self.root/(source+"2026_27_gw16_four_way_fixture_scores.csv")
         target.parent.mkdir(parents=True,exist_ok=True)
         fixture.to_csv(target,index=False)
         summary=pd.read_csv(ROOT/(source+"2026_27_gw15_four_way_summary.csv"))
+        summary=summary.loc[summary.Approach.ne("AdaptiveMarketConfidence_v1.0")].copy()
         summary["Gameweek"]=16
         summary.to_csv(self.root/(source+"2026_27_gw16_four_way_summary.csv"),index=False)
         for section in ("predictions","results"):
@@ -101,9 +103,11 @@ class UnifiedGameweekTests(unittest.TestCase):
         tracker=self.copy(source+"2026_27_season_performance.csv",source+"2026_27_season_performance.csv")
         before=tracker.read_bytes()
         new_rows,roll,season,_,_,_=calculate(self.root,16)
-        self.assertEqual(len(new_rows),420)
+        self.assertEqual(len(new_rows),410)
         self.assertEqual(set(roll.loc[roll.Window.eq("GW6-GW16"),"Matches"]),{110})
         self.assertEqual(set(roll.loc[roll.Window.eq("GW8-GW16"),"Matches"]),{90})
+        self.assertEqual(set(roll.loc[roll.Approach.eq("Adaptive"),"Matches"]),{80})
+        self.assertEqual(set(roll.loc[roll.Approach.eq("Adaptive"),"Window"]),{"GW8-GW15 (retired)"})
         self.assertEqual(int(season["Gameweek"]),16)
         outputs=publish_cumulative(self.root,16)
         self.assertEqual(len(outputs),3)

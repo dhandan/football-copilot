@@ -1,0 +1,25 @@
+name: Gameweek parameterised release safety gate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/gameweek_release_gate.py'
+      - 'tests/test_gameweek_release_gate.py'
+      - '.github/workflows/gameweek-release-gate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read-only-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Isolated parameterised rollover and immutable evidence tests
+        run: python -m unittest tests.test_gameweek_release_gate -v

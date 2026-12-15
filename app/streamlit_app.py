@@ -3755,19 +3755,41 @@ if prompt:
                     r"gameweek|GW\s*\d+|probabilit\w*|odds|H07|"
                     r"next fixture|next match)\b", prompt, re.I
                 ))
+                from agent.general_match_analyst import try_verified_source_question
+                source_fallback = None
+                # Do not route verified match-data questions to the original
+                # unreachable Ollama agent just because the narrow V2 parser
+                # does not recognise their wording.
+                if not ai_excluded:
+                    source_fallback = try_verified_source_question(prompt)
                 if use_general_ai and ai_provider and not ai_excluded:
                     from agent.general_match_analyst import GeneralMatchAnalyst
                     if ("general_match_analyst" not in st.session_state
                             or st.session_state.general_match_analyst.provider != ai_provider):
                         st.session_state.general_match_analyst = GeneralMatchAnalyst(
                             provider=ai_provider)
-                    result = st.session_state.general_match_analyst.ask(
-                        prompt, thread_id="production_general")
+                    try:
+                        result = st.session_state.general_match_analyst.ask(
+                            prompt, thread_id="production_general")
+                    except Exception:
+                        # Provider connection/timeout failures should never
+                        # become the misleading generic app error.
+                        result = {
+                            "complete": False, "evidence": [],
+                            "answer": (
+                                "The selected AI model is unavailable. Check "
+                                "the local Ollama service or private Groq "
+                                "configuration. No football statistics were invented."
+                            ),
+                            "followups": [],
+                        }
+                    if not result.get("complete") and source_fallback is not None:
+                        result = source_fallback
                     answer, ui_results = result["answer"], []
                     v2_verified = bool(result.get("complete"))
                     v2_followups = result.get("followups", [])
                     debug_info = [{
-                        "routing": "general_ai_plan_verified",
+                        "routing": result.get("route","ai_unavailable"),
                         "tool": item["tool"],
                         "arguments": item["arguments"],
                     } for item in result.get("evidence", []) if "result" in item]
@@ -3789,10 +3811,28 @@ if prompt:
                         } for item in result.get("evidence", []) if "result" in item]
                     elif result.get("route") == "verified_data_rejected":
                         answer, ui_results, debug_info = result["answer"], [], []
-                    else:
+                    elif source_fallback is not None:
+                        answer, ui_results = source_fallback["answer"], []
+                        v2_verified = True
+                        debug_info = [{
+                            "routing": "verified_database_fallback",
+                            "tool": item["tool"],
+                            "arguments": item["arguments"],
+                        } for item in source_fallback["evidence"]]
+                    elif deterministic_route(prompt, st.session_state.conversation):
+                        # Preserve established named football tool routes.
                         answer, ui_results, debug_info = run_agent(
                             st.session_state.llm_messages, prompt,
                             st.session_state.conversation,
+                        )
+                    else:
+                        answer, ui_results, debug_info = (
+                            "This question needs the general AI analyst, which "
+                            "is not active. Open the sidebar and enable "
+                            "'AI general match analyst (experimental)' after "
+                            "starting local Qwen or configuring private Groq. "
+                            "No football data has been guessed.",
+                            [], [{"routing":"general_ai_not_enabled"}],
                         )
                 elif use_langgraph_v2 and not use_product_v2:
                     from agent.langgraph_v2 import Conversation, local_synthesizer

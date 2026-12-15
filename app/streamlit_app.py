@@ -3322,15 +3322,14 @@ with st.sidebar:
                    "ollama" if local_ollama_ready() else None)
     use_general_ai = st.toggle(
         "AI general match analyst (experimental)",
-        value=False,
+        value=ai_provider is not None,
         disabled=ai_provider is None,
         help="AI plans flexible questions across the loaded historical seasons. "
              "Python runs every calculation. Requires local Qwen via Ollama or "
              "an explicitly configured private Groq account.",
     )
     if ai_provider is None:
-        st.caption("General AI requires a local Qwen model or configured Groq. "
-                   "Facts-first V2 remains available below.")
+        st.warning("AI analyst is offline: no running local Qwen/Ollama model or authorised Groq connection was detected. General questions need an AI model; verified facts-first analysis still works for supported queries.")
     elif use_general_ai:
         st.success(f"AI analyst enabled ({'local Qwen' if ai_provider=='ollama' else 'private Groq'})")
 

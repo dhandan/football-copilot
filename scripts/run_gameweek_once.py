@@ -251,11 +251,11 @@ def main():
     fixtures=get_fixtures(bootstrap,fixtures_json,args.gameweek)
     # GW11 is a clean prospective test: every fixture must be at least 24h away
     # at capture. Do not silently repeat the GW10 late-freeze exception.
-    if args.gameweek == 11 and not args.dry_run:
+    if (args.gameweek == 11 or args.gameweek >= 16) and not args.dry_run:
         earliest_hours = (fixtures['KickoffUTC'].min()-captured).total_seconds()/3600
         if earliest_hours < 24:
             raise RuntimeError(
-                f'GW11 T-24 freeze window missed ({earliest_hours:.2f}h remaining); '
+                f'GW{args.gameweek} T-24 freeze window missed ({earliest_hours:.2f}h remaining); '
                 'no official predictions written. Keep prospective integrity.'
             )
     if not args.dry_run and captured.date().isoformat()!= '2026-10-16' and args.gameweek==7:

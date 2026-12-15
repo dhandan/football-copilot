@@ -1,0 +1,58 @@
+name: Unified 2026-27 gameweek lifecycle acceptance
+
+on:
+  push:
+    branches: [feature/unified-gameweek-release]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/gameweek_run.py'
+      - 'scripts/gameweek_adaptive_freeze.py'
+      - 'scripts/gameweek_fpl_results.py'
+      - 'scripts/gameweek_journal.py'
+      - 'scripts/gameweek_cumulative.py'
+      - 'scripts/gameweek_docs.py'
+      - 'scripts/gameweek_postmatch_journal.py'
+      - 'scripts/gameweek_independent_verify.py'
+      - 'tests/test_gameweek_independent_verify.py'
+      - 'tests/test_unified_gameweek.py'
+      - '.github/workflows/gameweek-unified-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Existing free open-source runtime
+        run: python -m pip install --disable-pip-version-check -r requirements-cloud.txt
+      - name: Compile generic release and result collectors
+        run: |
+          python -m py_compile scripts/gameweek_run.py scripts/gameweek_adaptive_freeze.py scripts/gameweek_fpl_results.py scripts/gameweek_journal.py scripts/gameweek_cumulative.py scripts/gameweek_independent_verify.py scripts/gameweek_postmatch_journal.py scripts/gameweek_docs.py
+          python -m pip check
+      - name: New real-source and isolated synthetic rollover acceptance
+        run: python -m unittest tests.test_unified_gameweek tests.test_gameweek_independent_verify -v
+      - name: Diagnostic only - current independent provider availability for archived GW15
+        continue-on-error: true
+        run: python -m scripts.gameweek_independent_verify --gameweek 15 --dry-run
+      - name: Previous gameweek safety and exact GW15 numerical parity
+        run: |
+          python -m unittest tests.test_gameweek_release_gate tests.test_gameweek_lifecycle tests.test_score_gameweek_four_way -v
+          python -m scripts.gameweek_lifecycle --gameweek 15 --phase score
+      - name: Historic gameweeks and V2 accuracy/freshness
+        run: |
+          python -m unittest tests.test_gw15_postmatch_integrity tests.test_v2_gw14_freshness_e2e tests.test_h03_final_diagnostic -v
+          python scripts/validate_project.py
+      - name: Prove official write not attempted
+        run: |
+          test ! -f data/live/results/2026_27_gw16_results.csv
+          test ! -f data/live/predictions/2026_27_gw16_predictions.csv
+          test -z "$(git status --porcelain)"
+          echo 'RELEASE SAFETY PASS: no live odds, no official archive modifications'

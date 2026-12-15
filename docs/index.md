@@ -1,5 +1,10 @@
 # Football Copilot
 
+## Reusable official five-stage gameweek release
+
+[Single parameterised lifecycle and failure/retry rules](gameweeks/UNIFIED_RELEASE.md) · [controlled GitHub release workflow](../.github/workflows/gameweek-official-release.yml). Implemented source capture, ten-result FPL audit, independent two-publisher check, four-model scoring and append-only cumulative cohort. **Operational verification remains outstanding:** the live GW15 second-source check did not have all 10 confirmations; no independent verification was fabricated, and no GW16 official freeze has yet run. [Issue #8](https://github.com/dhandan/football-copilot/issues/8) stays open.
+
+
 **New decision-level diagnostic:** The [GW15 paired decision-value analysis](gameweeks/GW15.md#new-analysis--incremental-decision-value-not-another-accuracy-table) shows that fixed 40/60 only changes the market's highest-probability outcome **6/100** times (net **zero** extra correct outcomes), changes Model2 **9/100** times (net **+4** correct), and adaptive changes fixed **0/80** times (zero added 1X2 discrimination). [Adaptive v1.0 formal retain/retire review](https://github.com/dhandan/football-copilot/issues/41) is recommended before another shadow release; do not start new tuning. [Automated paired evidence regression](../tests/test_gw15_incremental_value.py).
 
 ## GW15 independently verified retrospective — Tuesday 15 December 2026

@@ -1,5 +1,10 @@
 # Football Copilot
 
+## Unified gameweek release process — 15 December 2026
+
+The [five-stage reusable official workflow](docs/gameweeks/UNIFIED_RELEASE.md) is implemented under [issue #8](https://github.com/dhandan/football-copilot/issues/8): source-safe freeze, complete FPL results, independent external verification, four-way scoring and immutable cumulative roll-forward. Each stage creates an audited GitHub PR and refuses incomplete or duplicate releases. This is **infrastructure**, not a completed GW16 official capture. The external provider check remains strictly fail-closed; ESPN was inaccessible and an alternative independent feed was 3/10 matches short for the archived GW15 live check. No new model promotion, tuning or past forecast updates. Original adaptive v1.0 remains unpromoted pending #41.
+
+
 **New paired marginal-value evidence:** Over GW6–GW15, fixed 40/60 and market-only selected the **same 1X2 class in 94/100 games**; the six changed picks produced two additional correct decisions and two regressions (**zero net gain over market**). Fixed and Model2 agreed 91/100; fixed was right on five of nine disagreements vs Model2's one (**net +4 correct**). Adaptive v1.0 and fixed 40/60 agreed on **all 80/80** eligible 1X2 picks, and adaptive's cumulative LL/Brier were slightly worse. This motivates a [documented retain/retire adaptive decision before GW16](https://github.com/dhandan/football-copilot/issues/41), not retrospective tuning or promoting market-only. [Full exact paired analysis](docs/gameweeks/GW15.md#new-analysis--incremental-decision-value-not-another-accuracy-table).
 
 ## GW15 postmatch complete — 15 December 2026

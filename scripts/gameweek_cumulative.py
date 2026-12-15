@@ -88,7 +88,8 @@ def calculate(root: Path, gameweek: int):
                 ColdStartCorrect=int(part.loc[part.ColdStartUsed,"Correct"].sum())))
     cumulative_summary=pd.DataFrame(rows)
     current_model = new.loc[new.Approach.eq("Model2_v1.0")]
-    pred_result = pred.merge(result,on=keys,how="inner",validate="one_to_one",suffixes=("","_Actual"))
+    pred_for_join = pred.drop(columns=["ActualHomeGoals","ActualAwayGoals","ActualResult","ActualScore","ActualResultCode","Evaluated"],errors="ignore")
+    pred_result = pred_for_join.merge(result,on=keys,how="inner",validate="one_to_one")
     if len(pred_result)!=10 or not result.Status.eq("FINISHED").all():
         raise ValueError("Incomplete actual full-time evidence")
     if result.ActualResultCode.isna().any():

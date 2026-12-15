@@ -21,6 +21,7 @@ from scripts.gameweek_lifecycle import execute
 from scripts.gameweek_adaptive_freeze import freeze as freeze_adaptive
 from scripts.gameweek_fpl_results import publish as fetch_results
 from scripts.gameweek_journal import publish as write_journal\nfrom scripts.gameweek_cumulative import calculate as check_cumulative, publish as publish_cumulative\nfrom scripts.gameweek_postmatch_journal import publish as write_postmatch
+from scripts.gameweek_docs import publish as update_docs
 from scripts.run_gameweek_once import fpl_data, get_fixtures
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,8 +68,10 @@ def release(root: Path, gameweek: int, phase: str, authorised=False):
                         "--gameweek", str(gameweek)], cwd=root, check=True)
         adaptive, manifest = freeze_adaptive(root, gameweek)
         journal = write_journal(root, gameweek)
+        updated = update_docs(root, gameweek, "freeze")
         return {"phase":phase, "gameweek":gameweek, "source":gate,
-                "adaptive":str(adaptive), "manifest":str(manifest),"journal":str(journal)}
+                "adaptive":str(adaptive), "manifest":str(manifest),"journal":str(journal),
+                "documentation": [str(p) for p in updated]}
     if phase == "results":
         # The collector fails before writing if ANY FPL match is unfinished.
         source = fetch_results(root, gameweek)

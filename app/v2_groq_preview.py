@@ -14,7 +14,7 @@ import streamlit as st
 from agent import groq_v2
 from agent.langgraph_v2 import Conversation
 from agent.product_conversation_v2 import ProductConversation
-from agent.general_match_analyst import GeneralMatchAnalyst
+from agent.general_match_analyst import GeneralMatchAnalyst, local_ollama_ready
 from agent.v2_session_quality import measure_turn, failed_turn, rate_turn, report, json_report
 
 def split_answer_for_display(answer: str) -> tuple[str, str | None]:
@@ -46,12 +46,26 @@ st.sidebar.header("Experimental runtime")
 st.sidebar.caption("Build: integrated facts-first V2 · 18 Nov 2026")
 st.sidebar.write("**Groq model:** " + os.getenv("FOOTBALL_GROQ_MODEL", groq_v2.DEFAULT_MODEL))
 st.sidebar.write("**Groq setup:** " + ("Ready (user-attested)" if ready else "Not configured"))
-ai_enabled = st.sidebar.checkbox(
-    "AI-led general football analyst", value=ready, disabled=not ready,
-    help="When enabled, Groq interprets each football question into validated match analysis; Python calculates every statistic. Uses a bounded remote request per question."
+local_ready = local_ollama_ready()
+provider_options = (["Groq"] if ready else []) + (["Local Qwen"] if local_ready else [])
+selected_provider = (
+    st.sidebar.selectbox("General AI planner", provider_options)
+    if provider_options else None
 )
-if not ready:
-    st.sidebar.info("To use open-ended AI analysis, configure the private Groq account and Codespaces secret. Facts-first analysis works without an AI key.")
+ai_provider = ("groq" if selected_provider == "Groq" else
+               "ollama" if selected_provider == "Local Qwen" else None)
+ai_enabled = st.sidebar.checkbox(
+    "AI-led general football analyst",
+    value=ai_provider is not None,
+    disabled=ai_provider is None,
+    help="Model interprets the question; Python executes every approved match calculation.",
+)
+if not ai_provider:
+    st.sidebar.info(
+        "General AI needs either private Groq credentials or a running local Ollama "
+        "Qwen model. Facts-first V2 still works without either. "
+        "See docs/AI_GENERAL_MATCH_ANALYST.md."
+    )
 st.sidebar.caption(
     "The Free plan and Zero Data Retention flags are user attestations, "
     "not a verified reading of your Groq account."
@@ -76,8 +90,9 @@ if "v2_private_conversation" not in st.session_state:
                            synthesizer=groq_v2.groq_synthesizer)
               if ready else None)
     st.session_state.v2_private_conversation = ProductConversation(legacy=legacy)
-if "v2_general_match_analyst" not in st.session_state:
-    st.session_state.v2_general_match_analyst = GeneralMatchAnalyst(provider="groq")
+if ("v2_general_match_analyst" not in st.session_state or
+        st.session_state.v2_general_match_analyst.provider != ai_provider):
+    st.session_state.v2_general_match_analyst = GeneralMatchAnalyst(provider=ai_provider or "groq")
 if "v2_private_messages" not in st.session_state:
     st.session_state.v2_private_messages = []
 if "v2_queued_question" not in st.session_state:
@@ -176,7 +191,7 @@ if question:
         started = time.perf_counter()
         before = groq_v2._calls
         try:
-            if ai_enabled and ready:
+            if ai_enabled and ai_provider:
                 result = st.session_state.v2_general_match_analyst.ask(
                     question, thread_id="private-preview")
                 if not result["complete"]:

@@ -305,53 +305,163 @@ def local_ollama_ready() -> bool:
         return False
 
 
-def plan_from_llm(question: str, previous: dict | None=None, provider: str="groq") -> Plan:
+class _CompactQuery(_Strict):
+    """Only choices requiring reasoning; entities and dates are grounded locally."""
+    mode: Literal["aggregate","matches","streak","delta"]
+    metric: Literal[
+        "matches","wins","draws","losses","points","goals_for","goals_against",
+        "goal_difference","ppg","goals_per_match","goals_against_per_match",
+        "win_percentage","clean_sheets","failed_to_score"
+    ] = "points"
+    group_by: list[Literal["Team","Season","Opponent","Venue"]] = Field(default_factory=list,max_length=3)
+    direction: Literal["asc","desc"] = "desc"
+    sort_by: Literal["Date","GoalsFor","GoalsAgainst","Points","GoalDifference"] = "Date"
+    streak: Literal["unbeaten","winning","winless","losing","scoring","clean_sheet"] = "unbeaten"
+    limit: int = Field(default=10,ge=1,le=25)
+
+
+class _CompactPlan(_Strict):
+    queries: list[_CompactQuery] = Field(min_length=1,max_length=3)
+
+
+def _grounded_dimensions(question: str, previous: dict | None):
+    """Extract literal source filters; the model cannot invent these values."""
+    import re
+    previous_queries=(previous or {}).get("queries",[]) if isinstance(previous,dict) else []
+    old=previous_queries[0] if previous_queries else {}
+    seasons=[]
+    for year,end in re.findall(r"\b(20\d{2})\s*[/\-]\s*(20\d{2}|\d{2})\b",question):
+        value=f"{year}/{int(end)%100:02d}"
+        if value not in seasons:
+            seasons.append(value)
+    if not seasons:
+        if re.search(r"\b(?:this|current) season\b",question,re.I):
+            raise ValueError("Current FPL season is not in the historical DuckDB")
+        seasons=list(old.get("seasons",[]))
+    labels = (get_teams()+
+              ["Manchester United","Manchester City","Tottenham Hotspur",
+               "Nottingham Forest","Newcastle United","West Ham United","Spurs"])
+    matches=[]
+    for name in labels:
+        for occurrence in re.finditer(r"(?<!\w)"+re.escape(name)+r"(?!\w)",question,re.I):
+            matches.append((occurrence.start(),-len(name),name))
+    found=[];spans=[]
+    allowed=set(get_teams())
+    for position,negative,name in sorted(matches):
+        end=position-negative
+        if any(a<=position<b for a,b in spans):
+            continue
+        spans.append((position,end))
+        normalized=_normal_team(name,allowed)
+        if normalized not in found:
+            found.append(normalized)
+    if not found:
+        found=list(old.get("teams",[]))
+    opponents=[]
+    for name in found:
+        if re.search(r"\bagainst\s+"+re.escape(name)+r"\b",question,re.I):
+            opponents.append(name)
+    teams=[name for name in found if name not in opponents]
+    if not teams and opponents:
+        teams=list(old.get("teams",[]))
+    if not opponents and not matches:
+        opponents=list(old.get("opponents",[]))
+    lower=question.lower()
+    home=bool(__import__("re").search(r"\bhome\b",lower))
+    away=bool(__import__("re").search(r"\baway\b",lower))
+    venue=("Home" if home and not away else "Away" if away and not home else None)
+    if venue is None and not home and not away:
+        venue=old.get("venue")
+    date_strings=re.findall(r"\b20\d{2}-\d{2}-\d{2}\b",question)
+    return {"seasons":seasons,"teams":teams,"opponents":opponents,
+            "venue":venue,"from_date":date_strings[0] if date_strings else None,
+            "to_date":date_strings[1] if len(date_strings)>1 else None}
+
+
+def _compile_compact(question: str, concise: _CompactPlan,
+                     previous: dict | None) -> Plan:
+    import re
+    source=_grounded_dimensions(question,previous)
+    plans=[]
+    for item in concise.queries:
+        d=item.model_dump()
+        fields=dict(source)
+        if d["mode"] in ("streak","delta"):
+            fields["opponents"]=source["opponents"]
+        else:
+            result=None
+            if re.search(r"\b(?:defeat|defeats|loss|losses|lost)\b",question,re.I):
+                result="L"
+            elif re.search(r"\b(?:wins?|won|victor(?:y|ies))\b",question,re.I):
+                result="W"
+            elif re.search(r"\b(?:draw|draws|drawn|tie|ties)\b",question,re.I):
+                result="D"
+            if d["mode"]=="matches":
+                fields["result"]=result
+        if d["mode"]=="aggregate" and not fields["teams"] and not d["group_by"]:
+            if re.search(r"\b(?:clubs?|teams?|sides?)\b",question,re.I):
+                d["group_by"]=["Team"]
+        if d["mode"]=="matches" and re.search(
+            r"\b(?:biggest|heaviest|worst)\b.{0,35}\b(?:defeats?|loss(?:es)?)\b",
+            question,re.I
+        ):
+            d["direction"]="asc"
+            d["sort_by"]="GoalDifference"
+        plans.append(Query.model_validate({**d,**fields}))
+    return Plan(queries=plans)
+
+
+def plan_from_llm(question: str, previous: dict | None=None,
+                  provider: str="groq") -> Plan:
     if not question.strip() or len(question)>1200:
         raise ValueError("Question empty or too long")
     info=catalog()
     rules=(
-        "You are an AI PLANNER, not a football knowledge source. Interpret the user's "
-        "football question into JSON with exactly one key 'queries' (1-3 objects). "
-        "Use only the loaded data catalog. Each query has mode aggregate|matches|streak|delta. "
-        "Optional filters: seasons (list), teams (list), opponents (list), venue Home|Away, "
-        "result W|D|L, "
-        "from_date/to_date YYYY-MM-DD, group_by (Team,Season,Opponent,Venue), "
-        "metric (from catalog), direction asc|desc, sort_by Date|GoalsFor|GoalsAgainst|"
-        "Points|GoalDifference, streak unbeaten|winning|winless|losing|scoring|clean_sheet, "
-        "limit 1..25. Output only valid JSON. Do NOT output SQL, answer text, code, paths, "
-        "unsupported metrics or invented numbers. "
-        "For biggest defeats choose mode matches, result L, sort_by GoalDifference asc. "
-        "For most improved club between two seasons choose mode delta, chronologically ordered seasons and metric points. For other season comparisons use aggregate grouped Team and Season. "
-        "For a league record use group_by Team and select one season. "
-        "For a last-N listing use mode matches with exactly one team. "
-        "For streak rankings include exactly one season and optionally a named team; leave teams empty to rank all teams. "
-        "For time-of-goal, half-time comeback, player and "
-        "event questions the loaded schema cannot answer: return JSON with "
-        "queries=[]; such a plan fails safely. Use previous turn plan for "
-        "unqualified 'what about...' follow-ups, retaining season/metric unless changed."
-        "\nLoaded catalog: "+json.dumps(info)
-        +"\nPrevious validated plan (context only): "+json.dumps(previous or {})
+        "Act as a football ANALYSIS PLANNER, not a source of football facts. "
+        "Return JSON with exactly one key 'queries': 1-3 operations. "
+        "Operations: aggregate (rank/group numerical metrics), matches (individual "
+        "game listings), streak (longest consecutive results), delta (club metric "
+        "change between two seasons). Choose mode, metric, group_by, direction, "
+        "sort_by, streak, limit only. Python will independently extract the "
+        "EXPLICIT named teams, opponents, dates, venues and seasons from the user; "
+        "NEVER generate those filters. "
+        "For 'which club most clean sheets' choose aggregate, metric clean_sheets, "
+        "group_by Team, direction desc. For longest unbeaten run choose streak, "
+        "streak unbeaten. For improvements between seasons choose delta and the "
+        "requested metric. For heaviest away defeats choose matches, sort_by "
+        "GoalDifference asc. For match history choose matches. "
+        "For unsupported half-time, goal-minute, player, injury or xG analysis "
+        "return queries=[]. Do not invent event data, use SQL or write code. "
+        "Unqualified follow-ups may retain the previous operation and metric. "
+        "Return only JSON matching the provided compact plan schema. "
+        "Allowed metric names: "+", ".join(sorted(METRICS))+". "
+        "Allowed group dimensions: Team,Season,Opponent,Venue."
+        "\nPrevious verified analytical plan (reference only): "+
+        json.dumps(previous or {})
     )
     if provider=="groq":
         from agent.groq_v2 import _chat
-        text = _chat(rules, question, {"type":"json_object"})
+        raw=_chat(rules,question,{"type":"json_object"})
     elif provider=="ollama":
         from ollama import Client
         import os
         model=os.getenv("FOOTBALL_AGENT_MODEL","qwen3:4b")
         timeout=max(5,min(120,int(os.getenv("FOOTBALL_AGENT_TIMEOUT","60"))))
-        reply=Client(host="http://127.0.0.1:11434",timeout=timeout).chat(model=model,
-             messages=[{"role":"system","content":rules},{"role":"user","content":question}],
-             format=Plan.model_json_schema(),think=False,
-             options={"num_predict":850,"temperature":0})
-        text=reply.message.content
+        response=Client(host="http://127.0.0.1:11434",timeout=timeout).chat(
+            model=model,
+            messages=[{"role":"system","content":rules},
+                      {"role":"user","content":question}],
+            format=_CompactPlan.model_json_schema(),
+            think=False,options={"num_predict":500,"temperature":0},
+        )
+        raw=response.message.content
     else:
         raise ValueError("Unknown provider")
     try:
-        plan=Plan.model_validate_json(text)
+        compact=_CompactPlan.model_validate_json(raw)
     except (ValueError,TypeError):
-        raise PlanContractError("AI plan invalid or unsupported by current data contract") from None
-    return plan
+        raise PlanContractError("LLM failed compact plan output contract") from None
+    return _compile_compact(question,compact,previous)
 
 
 def validate_question_alignment(question: str, plan: Plan,

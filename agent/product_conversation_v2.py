@@ -87,7 +87,7 @@ def general_comparison_lead(question: str, scope, evidence: list[dict]) -> str |
             or scope.investigate_why
             or not re.search(r"\b(?:compare|comparison)\b", question, re.I)
             or re.search(
-                r"\b(?:defen[sc](?:e|ive)|defend|conced|attack|scor|"
+                r"\b(?:defen[sc](?:e|ive(?:ly)?)|defend|conced|attack|scor|"
                 r"goals?|home|away|opponent|points?|ppg)\b", question, re.I)):
         return None
     rows = {e["arguments"]["team"]: e["result"]["data"][0]

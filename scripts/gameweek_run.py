@@ -21,6 +21,7 @@ from scripts.gameweek_release_gate import read_ten, validate
 from scripts.gameweek_lifecycle import execute
 from scripts.gameweek_adaptive_freeze import freeze as freeze_adaptive
 from scripts.gameweek_fpl_results import publish as fetch_results
+from scripts.gameweek_independent_verify import publish as verify_independently
 from scripts.gameweek_journal import publish as write_journal
 from scripts.gameweek_cumulative import calculate as check_cumulative
 from scripts.gameweek_cumulative import publish as publish_cumulative
@@ -57,7 +58,7 @@ def release(root: Path, gameweek: int, phase: str, authorised=False):
     root = Path(root).resolve()
     if not 1 <= gameweek <= 38:
         raise ValueError("Gameweek outside 1..38")
-    if phase not in ("freeze", "results", "score", "cumulative"):
+    if phase not in ("freeze", "results", "verify", "score", "cumulative"):
         raise ValueError("Unsupported release stage")
     if not authorised:
         raise ValueError("Official mutations require explicit --authorise-write-once")
@@ -77,6 +78,9 @@ def release(root: Path, gameweek: int, phase: str, authorised=False):
         source = fetch_results(root, gameweek)
         return {"phase":phase,"gameweek":gameweek,"results":str(source),
                 "independently_verified":False}
+    if phase == "verify":
+        path = verify_independently(root, gameweek)
+        return {"phase":phase, "gameweek":gameweek, "manifest":str(path)}
     if phase == "score":
         return execute(root, gameweek, "score", do_publish=True)
     journal = root / "docs/gameweeks" / f"GW{gameweek:02d}_POSTMATCH.md"
@@ -94,7 +98,7 @@ def release(root: Path, gameweek: int, phase: str, authorised=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gameweek", type=int, required=True)
-    parser.add_argument("--phase", choices=("freeze","results","score","cumulative"), required=True)
+    parser.add_argument("--phase", choices=("freeze","results","verify","score","cumulative"), required=True)
     parser.add_argument("--authorise-write-once", action="store_true")
     args = parser.parse_args()
     print(release(ROOT, args.gameweek, args.phase, args.authorise_write_once))

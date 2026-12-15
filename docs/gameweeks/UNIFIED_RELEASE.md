@@ -1,8 +1,8 @@
 # Single gameweek release runner (2026/27) — operation and safety
 
 This replaces new GW-specific scripts after GW15. All stages reuse the original
-frozen Model2/40:60 code, registered adaptive formula and verified four-way
-scorer. The original 1,100-game historical OOT cohort is **not** mixed with
+frozen Model2/40:60 code and verified probability scoring mathematics.
+Adaptive v1.0 was retired after GW15 following the registered 80-match review. The original 1,100-game historical OOT cohort is **not** mixed with
 the current prospective gameweek sample.
 
 ## Official release
@@ -41,9 +41,8 @@ state and audit before recovery.
   UK bookmaker market, provisional fixed 40/60 and raw source snapshot.
   A missing Odds API secret or incomplete genuine market aborts; credentials
   never appear in recorded command arguments.
-- Original adaptive confidence v1.0 is frozen **unchanged and unpromoted**,
-  pending the separately governed issue #41 decision.
-- Source-derived four-way pre-match journal records picks, full fixed 1X2
+- Adaptive confidence v1.0 is **retired from GW16** under [decision #41](../model_governance/ADAPTIVE_V1_RETIREMENT_2026-12-15.md); no new adaptive files are generated or accepted. GW8–GW15 original evidence remains unchanged.
+- Source-derived three-approach pre-match journal records picks, full fixed 1X2
   probabilities, lead, cold-start figures and exactly which files were used.
 - Commit exclusively new evidence to a release branch; open a PR, pass CI
   and merge after reviewing T−24, source identities, odds and timestamps.
@@ -80,8 +79,7 @@ or mismatch blocks verification, it does not authorise inventing results.
 ### 4. Score
 
 - Reconciles all ten official FPL scores against that inspected manifest.
-- Scores the original **four unchanged frozen** H/D/A probabilities against
-  the same ten fixtures: correctness, log loss, multiclass Brier, draws,
+- Scores the original **three currently active frozen** H/D/A probability vectors (Model2, fixed 40/60, market external) against the same ten fixtures: correctness, log loss, multiclass Brier, draws,
   cold starts and source-level disagreement.
 - Creates exactly two gameweek scoring files with exclusive-create.
   No outcomes are used to modify historical predictions or models.
@@ -90,10 +88,8 @@ or mismatch blocks verification, it does not authorise inventing results.
 ### 5. Cumulative
 
 - Reads the immediately previous immutable comparable GW6–GW(N−1) fixture
-  archive and this complete verified GW(N) four-way scoring.
-- Appends exactly **30 + 10 = 40** new fixture/method rows without
-  recalculating any earlier gameweek, with strict cohort denominators:
-  Model2/market/fixed GW6+; adaptive only GW8+.
+  archive and this complete verified GW(N) three-approach scoring.
+- Appends exactly **30** new fixture/method rows, without recalculating any prior fixture. Model2/market/fixed GW6+ and GW8+ denominators advance ten matches per gameweek. Retired adaptive keeps its **historical GW8–GW15 80-match cohort fixed at 80**, never falsely extended.
 - Creates two new cumulative archive files; appends exactly one row to the
   canonical 2026/27 season tracker **preserving the previous bytes**;
   creates separate `GWNN_POSTMATCH.md` without rewriting the pre-match
@@ -105,12 +101,12 @@ or mismatch blocks verification, it does not authorise inventing results.
 ## Verification and current limitations
 
 CI uses the real unchanged GW15 pre/post archives as an arithmetic regression;
-isolated GW16 tests assert 380→420 rows, 100→110 and 80→90 equal-sample
+isolated GW16 tests assert 380→410 rows, 100→110 for active models, 80→90 for the active GW8+ comparable window while the retired adaptive remains 80; historical
 denominators, preserve old cumulative bytes, and refuse incomplete FPL results.
 The previously merged GW17 rollover and V2 current-gameweek acceptance remain
 required.
 
-The independent manifest is now generated **only** after two separate programmatic external provider checks pass 10/10. Availability and actual live response quality are not guaranteed (the ESPN endpoint returned an HTTP error in the first live GW15 check); the phase fails closed if either provider is unavailable. The model-shadow retain/retire decision #41 remains separate. A passing
+The independent manifest is now generated **only** after two separate programmatic external provider checks pass 10/10. Availability and actual live response quality are not guaranteed (the ESPN endpoint returned an HTTP error in the first live GW15 check); the phase fails closed if either provider is unavailable. Adaptive v1.0 retirement is now formally registered and enforced for new GW16+ releases. A passing
 read-only GW16 prediction dry-run **is not an official odds capture**.
 The GitHub Projects v2 board field remains connector-limited (#8).
 
@@ -121,3 +117,7 @@ Do not call an old `freeze_gwXX_*.py`, `fetch_gwXX_results.py`,
 for historic regression and auditing. Never alter GW1–GW15 immutable source
 files, redo odds, train after seeing outcomes, change the production role,
 or present market-only as a candidate primary.
+
+## Retired-shadow audit and backwards-compatible filenames
+
+GW16+ gameweek score archives retain the legacy `*_four_way_*` filenames to avoid breaking existing links, but have **30 rows (three active methods)**. The archival GW15 `*_four_way_*` files retain **40 genuine rows**, and GW8–GW15 adaptive comparisons remain unchanged. The score export and postmatch documentation must identify approach counts rather than infer four approaches from filename spelling. New variants require distinct versioned governance and prospective registration before any release.

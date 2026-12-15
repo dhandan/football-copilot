@@ -1,0 +1,145 @@
+"""Non-scripted general historical questions against real DuckDB data.
+
+The mock planner supplies typed structures, not question-specific answer code;
+the same execution engine handles independent combinations of metrics, teams,
+seasons, ranked records and streaks. Full remote LLM understanding remains
+a separate opt-in live provider acceptance gate.
+"""
+import unittest
+from pydantic import ValidationError
+
+from agent.general_match_analyst import (
+    GeneralMatchAnalyst, Plan, Query, catalog, execute_plan,
+)
+
+
+class GeneralMatchAnalysisTests(unittest.TestCase):
+    def setUp(self):
+        self.seasons = catalog()["seasons"]
+        self.assertIn("2023/24", self.seasons)
+        self.assertIn("2024/25", self.seasons)
+
+    def run_plan(self, **kwargs):
+        result=execute_plan({"queries":[kwargs]})
+        self.assertEqual(len(result),1)
+        self.assertIn("database/football.duckdb",result[0]["source"])
+        return result[0]["rows"]
+
+    def test_longest_unbeaten_run_across_all_clubs(self):
+        rows=self.run_plan(mode="streak",seasons=["2023/24"],
+                           streak="unbeaten",limit=20)
+        self.assertEqual(len(rows),20)
+        self.assertTrue(all(r["Season"]=="2023/24" for r in rows))
+        self.assertTrue(all(0 <= r["Length"] <= r["SourceMatches"]==38 for r in rows))
+        self.assertEqual([r["Length"] for r in rows],
+                         sorted((r["Length"] for r in rows),reverse=True))
+
+    def test_custom_scoring_streak_different_metric_same_engine(self):
+        rows=self.run_plan(mode="streak",seasons=["2023/24"],
+                           teams=["Arsenal"],streak="scoring")
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0]["Team"],"Arsenal")
+        self.assertTrue(0<=rows[0]["Length"]<=38)
+
+    def test_season_change_clubs_compared_only_if_present_in_both(self):
+        rows=self.run_plan(mode="delta",seasons=["2023/24","2024/25"],
+                           metric="points",limit=20)
+        self.assertGreater(len(rows),10)
+        self.assertTrue(all(r["After"]-r["Before"]==r["Change"] for r in rows))
+        self.assertEqual([r["Change"] for r in rows],
+                         sorted((r["Change"] for r in rows),reverse=True))
+        self.assertEqual(len({r["Team"] for r in rows}),len(rows))
+
+    def test_league_clean_sheets_rank_all_teams(self):
+        rows=self.run_plan(mode="aggregate",seasons=["2023/24"],
+                           group_by=["Team"],metric="clean_sheets",limit=20)
+        self.assertEqual(len(rows),20)
+        self.assertTrue(all(0<=r["MetricValue"]<=38 for r in rows))
+        self.assertEqual(sum(r["EvidenceMatches"] for r in rows),760)
+
+    def test_biggest_away_losses_are_worst_goal_difference(self):
+        rows=self.run_plan(mode="matches",seasons=["2023/24"],
+                           teams=["Arsenal"],venue="Away",sort_by="GoalDifference",
+                           direction="asc",limit=6)
+        self.assertEqual(len(rows),6)
+        self.assertTrue(all(str(r["Venue"]).lower() in ("a","away") for r in rows))
+        self.assertEqual([r["GoalDifference"] for r in rows],
+                         sorted(r["GoalDifference"] for r in rows))
+
+    def test_opponent_and_venue_filtered_grouped_ranking(self):
+        rows=self.run_plan(mode="aggregate",seasons=["2023/24"],
+                           teams=["Arsenal"],opponents=["Liverpool"],
+                           group_by=["Venue"],metric="points",limit=5)
+        self.assertEqual(len(rows),2)
+        self.assertEqual(sum(r["EvidenceMatches"] for r in rows),2)
+
+    def test_two_seasons_per_team_are_never_blended(self):
+        rows=self.run_plan(mode="aggregate",seasons=["2023/24","2024/25"],
+                           teams=["Liverpool"],group_by=["Season"],
+                           metric="goals_for",limit=4)
+        self.assertEqual(len(rows),2)
+        self.assertEqual({r["Season"] for r in rows},{"2023/24","2024/25"})
+        self.assertTrue(all(r["EvidenceMatches"]==38 for r in rows))
+
+    def test_bad_new_metric_is_rejected_without_sql_execution(self):
+        with self.assertRaises(ValidationError):
+            Plan.model_validate({"queries":[{"mode":"aggregate",
+                              "metric":"SUM(GoalsFor);DROP TABLE team_match_stats"}]})
+
+    def test_sneaky_sql_column_and_path_are_rejected(self):
+        with self.assertRaises(ValidationError):
+            Plan.model_validate({"queries":[{"mode":"aggregate","group_by":["Team; DELETE FROM scores"]}]})
+        with self.assertRaises(ValidationError):
+            Plan.model_validate({"queries":[{"mode":"matches","teams":["Arsenal"],
+                                              "database_file":"/etc/passwd"}]})
+
+    def test_unloaded_season_is_not_substituted(self):
+        with self.assertRaisesRegex(ValueError,"not loaded"):
+            self.run_plan(mode="aggregate",seasons=["2099/00"],
+                          group_by=["Team"],metric="points")
+
+    def test_invalid_club_is_not_silently_dropped(self):
+        with self.assertRaisesRegex(ValueError,"not present"):
+            self.run_plan(mode="aggregate",seasons=["2023/24"],
+                          teams=["Fictitious FC"],metric="goals_for")
+
+    def test_streak_and_delta_require_explicit_seasons(self):
+        with self.assertRaises(ValidationError):
+            Query(mode="streak",teams=["Arsenal"])
+        with self.assertRaises(ValidationError):
+            Query(mode="delta",seasons=["2023/24"])
+
+    def test_typed_plan_drives_grounded_answer_and_followup_context(self):
+        plans=[
+            {"queries":[{"mode":"aggregate","seasons":["2023/24"],
+                          "teams":["Liverpool"],"metric":"wins"}]},
+            {"queries":[{"mode":"aggregate","seasons":["2023/24"],
+                          "teams":["Arsenal"],"metric":"wins"}]},
+        ]
+        seen=[]
+        def planner(question,previous):
+            seen.append(previous)
+            return plans[len(seen)-1]
+        bot=GeneralMatchAnalyst(planner=planner)
+        a=bot.ask("How many league victories did Liverpool get in 2023/24?",thread_id="a")
+        b=bot.ask("What about Arsenal?",thread_id="a")
+        self.assertTrue(a["complete"])
+        self.assertTrue(b["complete"])
+        self.assertIn("Liverpool",a["answer"])
+        self.assertIn("Arsenal",b["answer"])
+        self.assertEqual(seen[1],plans[0])
+        self.assertEqual(b["route"],"ai_general_match_analysis")
+        self.assertEqual(b["planner_requests"],1)
+        self.assertEqual(b["evidence"][0]["tool"],"general_match_query")
+        self.assertIn("source",b["evidence"][0]["result"])
+
+    def test_invalid_plan_fails_safely(self):
+        bot=GeneralMatchAnalyst(planner=lambda q,c:{"queries":[{"mode":"streak","seasons":[]}]})
+        response=bot.ask("Longest unbeaten run?")
+        self.assertFalse(response["complete"])
+        self.assertEqual(response["evidence"],[])
+        self.assertNotIn("Traceback",response["answer"])
+
+
+if __name__=="__main__":
+    unittest.main()

@@ -166,6 +166,21 @@ class GeneralMatchAnalysisTests(unittest.TestCase):
         self.assertEqual(result["evidence"],[])
         self.assertEqual(result["route"],"ai_plan_rejected")
 
+    def test_model_cannot_substitute_points_for_clean_sheets(self):
+        fabricated={"queries":[{"mode":"aggregate","seasons":["2023/24"],
+                     "metric":"points","group_by":["Team"],"limit":5}]}
+        bot=GeneralMatchAnalyst(planner=lambda q,c:fabricated)
+        result=bot.ask("Which clubs kept the most clean sheets in 2023/24?")
+        self.assertFalse(result["complete"])
+        self.assertEqual(result["evidence"],[])
+
+    def test_model_cannot_reverse_explicit_most_ranking(self):
+        fabricated={"queries":[{"mode":"aggregate","seasons":["2023/24"],
+                     "metric":"clean_sheets","group_by":["Team"],"direction":"asc"}]}
+        bot=GeneralMatchAnalyst(planner=lambda q,c:fabricated)
+        result=bot.ask("Which club had the most clean sheets in 2023/24?")
+        self.assertFalse(result["complete"])
+
     def test_model_cannot_invent_opponent_grouping_and_wrong_metric(self):
         fabricated={"queries":[{"mode":"aggregate","seasons":["2023/24"],
                      "metric":"points","group_by":["Opponent"],"limit":1}]}

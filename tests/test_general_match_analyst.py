@@ -156,6 +156,56 @@ class GeneralMatchAnalysisTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 plan_from_llm("Please delete the matches")
 
+    def test_model_cannot_invent_win_only_and_date_range_for_unbeaten(self):
+        fabricated={"queries":[{"mode":"streak","seasons":["2023/24"],
+                     "streak":"unbeaten","result":"W",
+                     "from_date":"2023-01-01","to_date":"2024-01-01"}]}
+        bot=GeneralMatchAnalyst(planner=lambda q,c:fabricated)
+        result=bot.ask("Which club had the longest unbeaten run in 2023/24?")
+        self.assertFalse(result["complete"])
+        self.assertEqual(result["evidence"],[])
+        self.assertEqual(result["route"],"ai_plan_rejected")
+
+    def test_model_cannot_invent_opponent_grouping_and_wrong_metric(self):
+        fabricated={"queries":[{"mode":"aggregate","seasons":["2023/24"],
+                     "metric":"points","group_by":["Opponent"],"limit":1}]}
+        bot=GeneralMatchAnalyst(planner=lambda q,c:fabricated)
+        result=bot.ask("Which club kept the most clean sheets in 2023/24?")
+        self.assertFalse(result["complete"])
+        self.assertEqual(result["evidence"],[])
+
+    def test_model_cannot_call_victories_biggest_away_defeats(self):
+        fabricated={"queries":[{"mode":"matches","seasons":["2023/24"],
+                     "teams":["Arsenal"],"venue":"Away","result":"W",
+                     "sort_by":"GoalDifference","direction":"desc"}]}
+        bot=GeneralMatchAnalyst(planner=lambda q,c:fabricated)
+        result=bot.ask("Show Arsenal's biggest away defeats in 2023/24")
+        self.assertFalse(result["complete"])
+        self.assertEqual(result["evidence"],[])
+
+    def test_model_cannot_insert_named_opponent_not_in_question(self):
+        fabricated={"queries":[{"mode":"aggregate","seasons":["2023/24"],
+                     "teams":["Liverpool"],"opponents":["Arsenal"],"metric":"wins"}]}
+        bot=GeneralMatchAnalyst(planner=lambda q,c:fabricated)
+        result=bot.ask("How many matches did Liverpool win in 2023/24?")
+        self.assertFalse(result["complete"])
+
+    def test_correct_unbeaten_streak_remains_allowed(self):
+        good={"queries":[{"mode":"streak","seasons":["2023/24"],
+               "streak":"unbeaten","limit":5}]}
+        bot=GeneralMatchAnalyst(planner=lambda q,c:good)
+        result=bot.ask("Which clubs had the longest unbeaten streaks in 2023/24?")
+        self.assertTrue(result["complete"],result["trace"])
+        self.assertIn("Streak",result["answer"])
+
+    def test_correct_two_season_change_remains_allowed(self):
+        good={"queries":[{"mode":"delta","seasons":["2023/24","2024/25"],
+               "metric":"points","limit":3}]}
+        bot=GeneralMatchAnalyst(planner=lambda q,c:good)
+        result=bot.ask("Which club improved most in points between 2023/24 and 2024/25?")
+        self.assertTrue(result["complete"],result["trace"])
+        self.assertIn("Change",result["answer"])
+
     def test_invalid_plan_fails_safely(self):
         bot=GeneralMatchAnalyst(planner=lambda q,c:{"queries":[{"mode":"streak","seasons":[]}]})
         response=bot.ask("Longest unbeaten run?")

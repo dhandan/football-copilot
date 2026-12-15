@@ -11,6 +11,10 @@ on:
       - 'scripts/gameweek_fpl_results.py'
       - 'scripts/gameweek_journal.py'
       - 'scripts/gameweek_cumulative.py'
+      - 'scripts/gameweek_docs.py'
+      - 'scripts/gameweek_postmatch_journal.py'
+      - 'scripts/gameweek_independent_verify.py'
+      - 'tests/test_gameweek_independent_verify.py'
       - 'tests/test_unified_gameweek.py'
       - '.github/workflows/gameweek-unified-ci.yml'
   workflow_dispatch:
@@ -31,10 +35,10 @@ jobs:
         run: python -m pip install --disable-pip-version-check -r requirements-cloud.txt
       - name: Compile generic release and result collectors
         run: |
-          python -m py_compile scripts/gameweek_run.py scripts/gameweek_adaptive_freeze.py scripts/gameweek_fpl_results.py scripts/gameweek_journal.py scripts/gameweek_cumulative.py
+          python -m py_compile scripts/gameweek_run.py scripts/gameweek_adaptive_freeze.py scripts/gameweek_fpl_results.py scripts/gameweek_journal.py scripts/gameweek_cumulative.py scripts/gameweek_independent_verify.py scripts/gameweek_postmatch_journal.py scripts/gameweek_docs.py
           python -m pip check
       - name: New real-source and isolated synthetic rollover acceptance
-        run: python -m unittest tests.test_unified_gameweek -v
+        run: python -m unittest tests.test_unified_gameweek tests.test_gameweek_independent_verify -v
       - name: Previous gameweek safety and exact GW15 numerical parity
         run: |
           python -m unittest tests.test_gameweek_release_gate tests.test_gameweek_lifecycle tests.test_score_gameweek_four_way -v

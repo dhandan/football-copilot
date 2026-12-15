@@ -184,16 +184,28 @@ class AgentGraphTests(unittest.TestCase):
         import pandas as pd
         from unittest.mock import patch
         from agent.football_tools import _current_season_form
-        # Ten 2026/27 gameweeks are now completed. Request more than ten
-        # to exercise the previous-season fallback regardless of GW10 data.
+        # Always request five more games than the source's completed
+        # Liverpool fixtures: the previous-season fallback must remain tested
+        # after GW15/GW16, not hard-code a stale ten-GW assumption.
+        from pathlib import Path
+        results_root=Path(__file__).resolve().parents[1]/"data/live/results"
+        current_count=0
+        for path in results_root.glob("2026_27_gw??_results.csv"):
+            fixture=pd.read_csv(path)
+            if len(fixture)==10 and fixture.Status.eq("FINISHED").all():
+                current_count+=int((fixture.HomeTeam.eq("Liverpool") |
+                                    fixture.AwayTeam.eq("Liverpool")).sum())
+        requested=current_count+5
+        if requested>30:
+            self.skipTest("30-game query limit reached; previous-season lookback expired")
         history = pd.DataFrame([
             {"Season": "2025/26", "Date": f"2026-05-{24-i:02d}",
              "Opponent": f"Opponent {i}", "GoalsFor": 1, "GoalsAgainst": 0}
             for i in range(10)
         ])
         with patch("agent.football_tools.get_team_form", return_value=history):
-            result = _current_season_form("Liverpool", 15)
-        self.assertEqual(result["data"][0]["Played"], 15)
+            result = _current_season_form("Liverpool", requested)
+        self.assertEqual(result["data"][0]["Played"], requested)
         self.assertIn("2025/26", result["season"])
         self.assertIn("2026/27", result["season"])
 

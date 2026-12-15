@@ -9,6 +9,7 @@ import argparse
 import csv
 from datetime import datetime, timezone
 from pathlib import Path
+from scripts.gameweek_model_governance import adaptive_eligible, require_no_adaptive_release
 
 def read_ten(path):
     if not path.is_file():
@@ -56,6 +57,7 @@ def validate(root, gameweek, stage):
     adaptive = live / "challenger_predictions" / f"{prefix}_adaptive_confidence_v1.csv"
     results = live / "results" / f"{prefix}_results.csv"
     markets = sorted((live / "market").glob(f"{prefix}_opening_market_official_*.csv"))
+    require_no_adaptive_release(root, gameweek)
     if stage == "freeze":
         journal = root / "docs" / "gameweeks" / f"GW{gameweek:02d}.md"
         if any(p.exists() for p in (model, fixed, adaptive, results, journal)) or markets:
@@ -64,7 +66,7 @@ def validate(root, gameweek, stage):
     if len(markets) != 1:
         raise ValueError(f"Need exactly one immutable official market capture, got {len(markets)}")
     paths = {"Model2": model, "Fixed": fixed, "Market": markets[0], "Results": results}
-    if gameweek >= 8:
+    if adaptive_eligible(gameweek):
         paths["Adaptive"] = adaptive
     data = {name: read_ten(path) for name, path in paths.items()}
     identities = {name: fixture_keys(rows, gameweek) for name, rows in data.items()}

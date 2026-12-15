@@ -161,6 +161,19 @@ def _facts(result,route,teams,window,season):
     return errors
 
 
+def latency_summary(outcomes: list[dict]) -> dict:
+    """Descriptive offline timings only; missing final-turn samples are excluded."""
+    measured=sorted(float(x["question_elapsed_ms"]) for x in outcomes
+                    if x.get("question_elapsed_ms") is not None)
+    return {
+        "measurement":"offline local deterministic ProductConversation final-turn wall clock; not Groq or hosted UI",
+        "measured_questions":len(measured),
+        "median_ms":round(statistics.median(measured),2) if measured else None,
+        "p95_ms":measured[math.ceil(.95*len(measured))-1] if measured else None,
+        "maximum_ms":measured[-1] if measured else None,
+    }
+
+
 def main():
     if len(CASES)!=40 or len({c[0] for c in CASES})!=40:
         raise RuntimeError("Expected exactly 40 uniquely registered acceptance cases")
@@ -205,17 +218,7 @@ def main():
     counts=Counter(x["category"] for x in outcomes)
     passed=sum(x["passed"] for x in outcomes)
     answered=sum(x["answered"] for x in outcomes)
-    # Percentile measured on actually executed final questions only. This
-    # excludes failed context seeds; it is NOT hosted LLM or browser latency.
-    measured=sorted(x["question_elapsed_ms"] for x in outcomes
-                    if x["question_elapsed_ms"] is not None)
-    latency={
-        "measurement":"offline local deterministic ProductConversation final-turn wall clock; not Groq or hosted UI",
-        "measured_questions":len(measured),
-        "median_ms":round(statistics.median(measured),2) if measured else None,
-        "p95_ms":measured[math.ceil(.95*len(measured))-1] if measured else None,
-        "maximum_ms":measured[-1] if measured else None,
-    }
+    latency=latency_summary(outcomes)
     report={
         "benchmark":"V2 40 realistic queries (offline reproducible facts-first, no live Groq)",
         "season":"2026/27",

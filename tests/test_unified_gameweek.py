@@ -106,7 +106,7 @@ class UnifiedGameweekTests(unittest.TestCase):
         outputs=publish_cumulative(self.root,16)
         self.assertEqual(len(outputs),3)
         self.assertTrue(tracker.read_bytes().startswith(before))
-        self.assertEqual((self.root/source+old).read_bytes(),(ROOT/source+old).read_bytes())
+        self.assertEqual((self.root/(source+old)).read_bytes(),(ROOT/(source+old)).read_bytes())
         with self.assertRaises(FileExistsError):
             publish_cumulative(self.root,16)
 

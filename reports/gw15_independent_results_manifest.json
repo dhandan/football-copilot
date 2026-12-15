@@ -1,0 +1,100 @@
+{
+  "audit_date_utc": "2026-12-15",
+  "verification_method": "Manually transcribed ten matchweek-15 full-time scores from two independent publicly indexed results tables on 15 December 2026; NOT a programmatic pull of those independent source pages. The official FPL fixture API will be fetched separately by GitHub Actions; a strict 10/10 identity-and-score comparison rejects mismatches. Independent reports are used as corroboration, not to fabricate official FPL data.",
+  "sources": [
+    {
+      "publisher": "RadarFooty",
+      "url": "https://radarfooty.com/en/competition/premier-league/round/15",
+      "coverage": "Ten 2026/27 GW15 completed full-time results, 12–14 December 2026; public search result published 15 December 2026."
+    },
+    {
+      "publisher": "TouchlineDaily",
+      "url": "https://touchlinedaily.com/competition/england-premier-league/results",
+      "coverage": "2026/27 Premier League matchweek 15, all ten results including Hull 2–0 Tottenham, final results indexed 15 December 2026."
+    },
+    {
+      "publisher": "NeonOdds",
+      "url": "https://neonodds.com/uk/football/premier-league/results",
+      "coverage": "All ten matchweek 15 result scores published 14 December 2026, same scores as other independent results lists."
+    },
+    {
+      "publisher": "Reuters",
+      "url": "https://www.reuters.com/sports/soccer/hull-climb-into-premier-league-top-six-after-win-over-tottenham-2026-12-14/",
+      "coverage": "Hull City 2–0 Tottenham final confirmation from 14 December 2026, 23:02 UTC."
+    }
+  ],
+  "football_data_source": "https://www.football-data.co.uk/mmz4281/2627/E0.csv",
+  "football_data_status": "Not yet verified for matchweek 15. Optional third source is checked by post-match verifier and exact confirmed coverage is printed; missing rows count as missing.",
+  "fixture_results": [
+    {
+      "FixtureDate": "2026-12-12",
+      "HomeTeam": "Fulham",
+      "AwayTeam": "Brentford",
+      "ActualHomeGoals": 0,
+      "ActualAwayGoals": 2
+    },
+    {
+      "FixtureDate": "2026-12-12",
+      "HomeTeam": "Ipswich",
+      "AwayTeam": "Newcastle",
+      "ActualHomeGoals": 0,
+      "ActualAwayGoals": 3
+    },
+    {
+      "FixtureDate": "2026-12-12",
+      "HomeTeam": "Liverpool",
+      "AwayTeam": "Leeds",
+      "ActualHomeGoals": 0,
+      "ActualAwayGoals": 0
+    },
+    {
+      "FixtureDate": "2026-12-12",
+      "HomeTeam": "Man City",
+      "AwayTeam": "Chelsea",
+      "ActualHomeGoals": 3,
+      "ActualAwayGoals": 3
+    },
+    {
+      "FixtureDate": "2026-12-13",
+      "HomeTeam": "Arsenal",
+      "AwayTeam": "Bournemouth",
+      "ActualHomeGoals": 4,
+      "ActualAwayGoals": 1
+    },
+    {
+      "FixtureDate": "2026-12-13",
+      "HomeTeam": "Brighton",
+      "AwayTeam": "Everton",
+      "ActualHomeGoals": 2,
+      "ActualAwayGoals": 1
+    },
+    {
+      "FixtureDate": "2026-12-13",
+      "HomeTeam": "Sunderland",
+      "AwayTeam": "Nott'm Forest",
+      "ActualHomeGoals": 2,
+      "ActualAwayGoals": 2
+    },
+    {
+      "FixtureDate": "2026-12-13",
+      "HomeTeam": "Coventry City",
+      "AwayTeam": "Aston Villa",
+      "ActualHomeGoals": 0,
+      "ActualAwayGoals": 6
+    },
+    {
+      "FixtureDate": "2026-12-13",
+      "HomeTeam": "Crystal Palace",
+      "AwayTeam": "Man United",
+      "ActualHomeGoals": 2,
+      "ActualAwayGoals": 1
+    },
+    {
+      "FixtureDate": "2026-12-14",
+      "HomeTeam": "Hull City",
+      "AwayTeam": "Tottenham",
+      "ActualHomeGoals": 2,
+      "ActualAwayGoals": 0
+    }
+  ]
+}

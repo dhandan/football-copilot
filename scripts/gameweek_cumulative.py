@@ -132,12 +132,13 @@ def calculate(root: Path, gameweek: int):
 
 def publish(root: Path, gameweek: int):
     root=Path(root)
-    rows, summary, season, prefix, tracker, fields = calculate(root,gameweek)
-    folder=tracker.parent
+    folder=root / "data/live/evaluations"
+    prefix=f"2026_27_gw06_gw{gameweek:02d}"
     output1=folder/f"{prefix}_comparable_fixture_scores.csv"
     output2=folder/f"{prefix}_comparable_summary.csv"
     if output1.exists() or output2.exists():
         raise FileExistsError("Cumulative archive already published; no overwrite")
+    rows, summary, season, _, tracker, fields = calculate(root,gameweek)
     original=tracker.read_text(encoding="utf-8")
     if not original.endswith("\n"):
         raise ValueError("Existing tracker must end with newline to append without rewriting history")

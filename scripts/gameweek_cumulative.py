@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import io
 from pathlib import Path
+from scripts.gameweek_model_governance import ACTIVE_APPROACHES, ADAPTIVE_LABEL, require_no_adaptive_release
 
 import numpy as np
 import pandas as pd
@@ -25,6 +26,7 @@ COHORTS = ("Model 2","Market-only","Fixed 40/60","Adaptive")
 
 def calculate(root: Path, gameweek: int):
     root = Path(root)
+    require_no_adaptive_release(root, gameweek)
     if not 16 <= gameweek <= 38:
         raise ValueError("First increment starts after immutable GW15 archive")
     live = root / "data/live"
@@ -37,14 +39,14 @@ def calculate(root: Path, gameweek: int):
     summary = pd.read_csv(folder / f"{stem}_four_way_summary.csv")
     pred = pd.read_csv(live / "predictions" / f"{stem}_predictions.csv")
     result = pd.read_csv(live / "results" / f"{stem}_results.csv")
-    if not (len(old) == 30 * (gameweek - 6) + 10 * (gameweek - 8)
-            and len(new) == 40 and len(summary) == 4):
+    if not (len(old) == 380 + 30 * (gameweek - 16)
+            and len(new) == 30 and len(summary) == 3):
         raise ValueError("Historical and new sample sizes incomplete")
     if set(old.Gameweek) != set(range(6,gameweek)) or set(new.Gameweek) != {gameweek}:
         raise ValueError("Missing or extraneous gameweeks")
-    if set(new.Approach) != set(LABELS):
+    if set(new.Approach) != set(ACTIVE_APPROACHES):
         raise ValueError("Unregistered approach in four-way scores")
-    if not summary.Matches.eq(10).all() or not set(summary.Approach) == set(LABELS):
+    if not summary.Matches.eq(10).all() or not set(summary.Approach) == set(ACTIVE_APPROACHES):
         raise ValueError("Four-way summary incomplete")
     keys = ["FixtureDate","HomeTeam","AwayTeam"]
     for frame in (new,pred,result):
@@ -55,7 +57,7 @@ def calculate(root: Path, gameweek: int):
                 raise ValueError("Duplicate gameweek identity")
     if new.duplicated(keys+["Approach"]).any():
         raise ValueError("Duplicate four-way gameweek fixture score")
-    if new.groupby("Approach").size().to_dict() != {x:10 for x in LABELS}:
+    if new.groupby("Approach").size().to_dict() != {x:10 for x in ACTIVE_APPROACHES}:
         raise ValueError("Unbalanced four-way score cohorts")
     incoming = new.rename(columns={"ActualResultCode":"ActualResult",
                                     "PredictedResultCode":"Prediction"}).copy()
@@ -67,18 +69,19 @@ def calculate(root: Path, gameweek: int):
     all_rows = pd.concat([old,incoming],ignore_index=True)
     if all_rows.duplicated(["Gameweek"]+keys+["Approach"]).any():
         raise ValueError("Cumulative duplicate fixture/method")
-    if len(all_rows) != 30*(gameweek-5) + 10*(gameweek-7):
+    if len(all_rows) != 380+30*(gameweek-15):
         raise ValueError("Cumulative count wrong")
     rows=[]
     for window,lo in ((f"GW6-GW{gameweek}",6),(f"GW8-GW{gameweek}",8)):
         subset=all_rows.loc[all_rows.Gameweek.ge(lo)]
         approaches=COHORTS[:3] if lo==6 else COHORTS
-        expected = 10*(gameweek-lo+1)
         for approach in approaches:
+            expected = 80 if approach == "Adaptive" else 10*(gameweek-lo+1)
             part=subset.loc[subset.Approach.eq(approach)]
             if len(part)!=expected:
                 raise ValueError("Incompatible same-fixture denominators")
-            rows.append(dict(Window=window,Approach=approach,Matches=expected,
+            report_window = "GW8-GW15 (retired)" if approach == "Adaptive" else window
+            rows.append(dict(Window=report_window,Approach=approach,Matches=expected,
                 Correct=int(part.Correct.sum()),Accuracy=float(part.Correct.mean()),
                 LogLoss=float(part.LogLoss.mean()),
                 MulticlassBrier=float(part.MulticlassBrier.mean()),

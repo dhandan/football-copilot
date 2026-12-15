@@ -42,6 +42,7 @@ def main():
                 correct=correct and args.get("venue")=="Away" and args.get("result")=="L"
             outcomes.append({"case":index+1,"correct_plan":correct,
                              "route":result.get("route"),
+                             "safe_trace":result.get("trace",[]),
                              "plan":args,"result_rows":len(evidence[0]["result"]["data"]) if evidence else 0,
                              "source":evidence[0]["result"]["source"] if evidence else None})
         except Exception as exc:

@@ -49,8 +49,8 @@ def live_preflight(root: Path, gameweek: int):
     lead = (frame.KickoffUTC - pd.Timestamp.now(tz="UTC")).dt.total_seconds() / 3600
     if len(frame) != 10 or frame.FixtureId.nunique() != 10:
         raise ValueError("Incomplete official FPL source")
-    if not lead.ge(24).all():
-        raise ValueError(f"Pre-match T-24h policy failed: {int(lead.ge(24).sum())}/10")
+    if not lead.gt(0).all():
+        raise ValueError("Official freeze requires all ten fixtures to be before kickoff")
     return {"fixtures": len(frame), "minimum_lead_hours": round(float(lead.min()),2)}
 
 

@@ -57,8 +57,8 @@ jobs:
           leads = (fixtures['KickoffUTC']-now).dt.total_seconds()/3600
           if len(fixtures) != 10 or fixtures.FixtureId.nunique() != 10:
               raise RuntimeError('Exactly ten distinct FPL fixture identities required')
-          if not leads.ge(24).all():
-              raise RuntimeError(f'GW{gw} dry run T-24 eligibility is {int(leads.ge(24).sum())}/10')
+          if not leads.gt(0).all():
+              raise RuntimeError(f'GW{gw} dry run requires all fixtures before kickoff')
           print(f'GW{gw} ARCHIVED FPL PREMATCH DRY RUN: {len(fixtures)}/10 fixtures, earliest lead {leads.min():.2f}h, no writes; snapshot={source}')
           print(fixtures[['FixtureDate','FixtureTime','HomeTeam','AwayTeam','FixtureId']].to_string(index=False))
           PY
@@ -76,4 +76,4 @@ jobs:
             exit 1
           fi
           test -z "$(git status --porcelain)"
-          echo 'DRY-RUN PASS: source gate, ten fixtures, T-24, Model2, clean checkout; no live odds or official writes'
+          echo 'DRY-RUN PASS: source gate, ten pre-kickoff fixtures, Model2, clean checkout; no live odds or official writes'

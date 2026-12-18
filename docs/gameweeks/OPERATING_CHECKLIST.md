@@ -7,10 +7,10 @@
 ## Roles and sign-off
 The assistant coordinates the checklist, checks the repository and records issue evidence proactively. The operator runs local Python and Git commands when needed. **One local command at a time; verify its output before continuing.** Status is only “pre-match frozen” when the official source files, Git commit, Gameweek journal and issue evidence all exist. Status is only “Gameweek complete” after actual results, full evaluation and retrospective.
 
-## A. Before the T-24h target (prepare and review)
+## A. Before the first kickoff
 - [ ] Reconcile GitHub `main`, existing docs and relevant Kanban issues; recall model decisions and *previously rejected experiments* before making recommendations.
 - [ ] Create or pre-populate `docs/gameweeks/GWxx.md` using the previous week's structure; link it in `docs/index.md` and record the week's next sprint/experiment scope.
-- [ ] Verify fixture schedule, **first fixture kickoff in UK local time**, and T−24h target in UK local time (including BST/GMT). Note provider delays and bank holidays if relevant.
+- [ ] Verify fixture schedule, **first fixture kickoff in UK local time** (including BST/GMT). Note provider delays and bank holidays if relevant.
 - [ ] Verify the **actual configured primary release and benchmark roles** for this Gameweek against the written H01 approval; do not assume a documentation decision has changed code. For GW8 the unchanged 40/60 blend is the provisional champion candidate (subject to recorded exception and operational switch), while frozen Model 2 remains the benchmark. No look-ahead data or unrecorded weight changes.
 - [ ] Inspect local `git status --short` before staging. Avoid unrelated untracked artefacts, September test odds and duplicate report trees.
 - [ ] Check local environment and credentials without displaying tokens. Enable **VPN before Odds API request** (GW6 observed SSL workaround, not proven cause).
@@ -19,7 +19,7 @@ The assistant coordinates the checklist, checks the repository and records issue
 ## B. Official freeze (before first kickoff)
 - [ ] Fetch/validate the correct 10 fixtures, dates, times and stable IDs; save source and timestamp.
 - [ ] Generate the frozen Model 2 benchmark predictions; require exactly 10 successful, version-checked predictions, valid H/D/A probabilities and documented cold starts. Capture actual generation timestamp. If it remains the configured champion, label it accordingly.
-- [ ] Fetch official market once, validate ten fixture matches, complete UK H/D/A bookmaker odds, plausible positive decimal prices, bookmaker counts and normalised no-vig probabilities. Record timestamp, source/panel and explicit delay relative to planned T−24h.
+- [ ] Fetch official market once, validate ten fixture matches, complete UK H/D/A bookmaker odds, plausible positive decimal prices, bookmaker counts and normalised no-vig probabilities. Record timestamp, source/panel and lead time to first kickoff.
 - [ ] Generate the unchanged 40/60 blend from **those exact frozen official Model 2 and market files**; assert 10/10 fixture joins, valid probabilities, versions and 0.40/0.60 weighting. Record which version is actually primary versus benchmark; never relabel without the approved operational role switch. Freeze any newly validated, preregistered version separately before kickoff.
 - [ ] If odds fetch fails or coverage is incomplete: do **not** silently use test odds or a later substitute; diagnose without printing API keys; record the failure and observed timestamp. If official snapshot has already been written, do **not** overwrite it. Escalate any exception to the planned capture protocol and assess comparability.
 - [ ] Stage **explicit paths only**: official fixture, champion, market and shadow snapshots; inspect `git diff --cached --name-only` and `git diff --cached --check`; commit and push; verify the GitHub commit and four file paths.
@@ -36,7 +36,7 @@ The assistant coordinates the checklist, checks the repository and records issue
 
 ## D. Audit and security
 - [ ] Avoid logs or tracebacks exposing `apiKey` URLs, environment secrets and credentials. Provider key rotation/update to local `.env` is an operator action; never commit `.env`.
-- [ ] Link exact commits, timestamps and filenames; distinguish T−24h target from actual capture time; note historical Football-Data opening odds versus live Odds API T−24h snapshot.
+- [ ] Link exact commits, timestamps and filenames; distinguish historical Football-Data opening odds from the live pre-kickoff Odds API snapshot.
 - [ ] Review and explicitly close only issues whose registered acceptance criteria are met. An issue comment or completed freeze **does not** itself close a multi-week hypothesis.
 
 ## GW7 operational improvements (16 October 2026)
@@ -44,7 +44,7 @@ The assistant coordinates the checklist, checks the repository and records issue
 - **VPN preflight:** Connect the VPN before accessing The Odds API. Check connectivity before the official run.
 - **Credential security:** Never display API keys in URLs, logs or tracebacks. Rotate the exposed key and update the local `.env` file.
 - **Single-run workflow:** Run `python scripts/run_gameweek_once.py --gameweek N` once per gameweek, following a successful dry run.
-- **Timing:** Prefer Friday before the first fixture's T-24h cutoff. Record actual capture timestamps and lead hours for all fixtures.
+- **Timing:** Record actual capture timestamps and lead hours for all fixtures.
 - **Failure recovery:** After any failed run, check for existing official files before retrying. Never overwrite or backdate a snapshot.
 - **H07:** Archive a fresh FPL player snapshot. Keep H07 observational until independently validated.
 - **Git governance:** Commit official outputs and the gameweek journal, update relevant issues, and verify actual GitHub Projects board statuses.

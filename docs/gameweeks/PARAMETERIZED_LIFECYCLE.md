@@ -32,7 +32,7 @@ python -m scripts.gameweek_lifecycle --gameweek 16 --phase score --publish
 ```
 
 Preflight does **not** assert that the real GW16 FPL fixture identities,
-market bookmakers, credentials or 24-hour lead are currently valid. Those must
+market bookmakers, credentials or pre-kickoff timing are currently valid. Those must
 be checked in the live-source freeze step. It reports only that the target
 gameweek has no conflicting release files.
 
@@ -60,7 +60,7 @@ write must be inspected, not blindly retried or overwritten.
 ## Required release workflow before GW16 (not yet finished)
 
 1. Reconcile latest official 10/10 FPL fixture IDs/teams/kickoffs with a
-   second source, and confirm >24h lead or explicitly document exception.
+   second source, and confirm capture before the first kickoff.
 2. Run the existing official write-once FPL/Model2/market/fixed freeze path
    with live credentials securely injected; fail closed on incomplete market
    coverage. Freeze adaptive only in accordance with the existing

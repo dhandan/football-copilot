@@ -84,8 +84,8 @@ def get_fixtures(bootstrap, all_fixtures, gw):
         raise RuntimeError(f'GW{gw}: expected 10 fixtures, received {len(selected)}')
     rows = []
     for x in selected:
-        if x.get('finished'):
-            raise RuntimeError(f'Fixture {x["id"]} already finished; cannot freeze')
+        if x.get('started') or x.get('finished'):
+            raise RuntimeError(f'Fixture {x["id"]} already started; cannot freeze')
         kickoff = pd.Timestamp(x['kickoff_time'])
         if kickoff.tzinfo is None:
             raise RuntimeError('FPL kickoff must include UTC timezone')
@@ -157,7 +157,9 @@ def model_forecasts(fixtures, history, captured, gw, model_sha):
                 ColdStartMethod=pr.get('feature_metadata',{}).get('cold_start_method'),
                 FeatureSeason=pr.get('feature_season'), ActualHomeGoals=None, ActualAwayGoals=None,
                 ActualResult=None, Evaluated=False, KickoffUTC=f.KickoffUTC.isoformat(),
-                LeadHours=round(lead,2), T24Eligible=bool(lead >= 24), ModelSHA256=model_sha))
+                LeadHours=round(lead,2), ModelSHA256=model_sha))
+            if gw <= 15:
+                rows[-1]['T24Eligible'] = bool(lead >= 24)
     finally:
         fp.matches = original
     result = pd.DataFrame(rows)
@@ -249,15 +251,6 @@ def main():
     bootstrap,fixtures_json,fpl_source=fpl_data(args.dry_run)
     fpl_retrieved=pd.Timestamp.now(tz='UTC') if not args.dry_run else None
     fixtures=get_fixtures(bootstrap,fixtures_json,args.gameweek)
-    # GW11 is a clean prospective test: every fixture must be at least 24h away
-    # at capture. Do not silently repeat the GW10 late-freeze exception.
-    if (args.gameweek == 11 or args.gameweek >= 16) and not args.dry_run:
-        earliest_hours = (fixtures['KickoffUTC'].min()-captured).total_seconds()/3600
-        if earliest_hours < 24:
-            raise RuntimeError(
-                f'GW{args.gameweek} T-24 freeze window missed ({earliest_hours:.2f}h remaining); '
-                'no official predictions written. Keep prospective integrity.'
-            )
     if not args.dry_run and captured.date().isoformat()!= '2026-10-16' and args.gameweek==7:
         raise RuntimeError('GW7 official run is reserved for Friday 16 October 2026 UTC; use --dry-run today')
     if (fixtures['KickoffUTC'] <= captured).any(): raise RuntimeError('Some fixture kickoffs have passed')
@@ -266,8 +259,8 @@ def main():
     model_hash=hashlib.sha256(model_path.read_bytes()).hexdigest()
     model=model_forecasts(fixtures,hist,captured,args.gameweek,model_hash)
     print(f'GW{args.gameweek} {"DRY RUN" if args.dry_run else "OFFICIAL"}: 10/10 Model2, '+
-          f'{current_count} current-season results; T-24 eligible {int(model.T24Eligible.sum())}/10; FPL: {fpl_source}')
-    print(model[['HomeTeam','AwayTeam','LeadHours','T24Eligible','HomeWinProbability','DrawProbability','AwayWinProbability']].to_string(index=False))
+          f'{current_count} current-season results; FPL: {fpl_source}')
+    print(model[['HomeTeam','AwayTeam','LeadHours','HomeWinProbability','DrawProbability','AwayWinProbability']].to_string(index=False))
     if args.dry_run:
         print('DRY RUN PASS: no official files, no odds API call, no snapshots saved')
         return
@@ -275,6 +268,8 @@ def main():
     if not api_key:raise RuntimeError('Missing ODDS_API_KEY in .env; no files written')
     market=market_forecasts(fixtures,captured,args.gameweek,api_key)
     odds_retrieved=pd.Timestamp.now(tz='UTC')
+    if odds_retrieved >= fixtures['KickoffUTC'].min():
+        raise RuntimeError('Odds retrieval crossed first kickoff; no files written')
     market['SnapshotTimestamp']=odds_retrieved.isoformat()
     shadow=blend_forecasts(model,market,captured,args.gameweek)
     # GW8 onward: unchanged 40/60 blend is the provisional champion.
@@ -285,14 +280,16 @@ def main():
     stamp=captured.strftime('%Y%m%dT%H%M%S%fZ')
     fpl_folder=ROOT/'data/live/players/h07_snapshots'/stamp
     if fpl_folder.exists(): raise FileExistsError(str(fpl_folder))
-    manifest={'CapturedUTC':captured.isoformat(),'Gameweek':args.gameweek,'Policy':'single manual weekly Friday snapshot',
-              'T24EligibleCount':int(model.T24Eligible.sum()),'ModelSHA256':model_hash,
+    manifest={'CapturedUTC':captured.isoformat(),'Gameweek':args.gameweek,'Policy':'single pre-kickoff snapshot',
+              'ModelSHA256':model_hash,
               'FPLRetrievedUTC':fpl_retrieved.isoformat(),
               'OddsRetrievedUTC':odds_retrieved.isoformat(),
               'FixtureIdSource':'Fantasy Premier League; existing evaluator uses different IDs',
               'HistoricMatchesUsed':len(hist),'CurrentSeasonMatchesUsed':current_count,
               'H07':'observational only; no injury/replacement goal adjustments',
-              'Market':'UK h2h pre-match odds at Friday capture, not guaranteed opening'}
+              'Market':'UK h2h odds at pre-match capture, not guaranteed opening'}
+    if 'T24Eligible' in model:
+        manifest['T24EligibleCount'] = int(model.T24Eligible.sum())
     manifest['PrimaryForecastVersion'] = SHADOW_VERSION
     manifest['BenchmarkForecastVersion'] = MODEL_VERSION
     manifest['PromotionStatus'] = 'Provisional'

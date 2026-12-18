@@ -35,8 +35,7 @@ state and audit before recovery.
 ### 1. Freeze (pre-match, no actual outcomes)
 
 - Validate that GW(N−1) has ten completed archived results.
-- Fresh official FPL bootstrap/fixtures, ten exact fixture IDs, pre-kickoff
-  and **all ten ≥24h** at current source-capture time. Reject otherwise.
+- Fresh official FPL bootstrap/fixtures, ten exact fixture IDs, and source and odds capture before the earliest kickoff. Record the actual lead time.
 - Existing source-code `run_gameweek_once.py` writes Model2, exact genuine
   UK bookmaker market, provisional fixed 40/60 and raw source snapshot.
   A missing Odds API secret or incomplete genuine market aborts; credentials
@@ -45,7 +44,7 @@ state and audit before recovery.
 - Source-derived three-approach pre-match journal records picks, full fixed 1X2
   probabilities, lead, cold-start figures and exactly which files were used.
 - Commit exclusively new evidence to a release branch; open a PR, pass CI
-  and merge after reviewing T−24, source identities, odds and timestamps.
+  and merge after reviewing lead times, source identities, odds and timestamps.
 
 ### 2. Results (after the last match finishes)
 

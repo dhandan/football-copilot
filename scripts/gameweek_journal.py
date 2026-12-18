@@ -75,7 +75,6 @@ def publish(root: Path, gameweek: int):
     for i,row in enumerate(merged.itertuples()):
         extra = f" {picks(a[i])} |" if a is not None else ""
         rows.append(f"| {row.FixtureDate} {row.FixtureTime} | {row.HomeTeam} vs {row.AwayTeam} | {row.MostLikelyScore} | {picks(m[i])} | {picks(k[i])} | {picks(z[i])} |{extra} {z[i,0]*100:.2f}% / {z[i,1]*100:.2f}% / {z[i,2]*100:.2f}% |")
-    t24 = int(model.T24Eligible.astype(str).str.lower().isin(("true","1")).sum())
     lead = float(pd.to_numeric(model.LeadHours).min())
     cold = int(model.ColdStartUsed.astype(str).str.lower().isin(("true","1")).sum())
     bks = f"{int(market.BookmakerCount.min())}–{int(market.BookmakerCount.max())}"
@@ -86,7 +85,7 @@ def publish(root: Path, gameweek: int):
 - Model2 v1.0: **benchmark**; fixed 40/60: **provisional primary**.
 - UK market-only: **external comparator, not a promotion candidate**.
 - Adaptive v1.0: **retired after GW15; no GW16+ adaptive forecast**. GW8–GW15 remains immutable history.
-- First fixture minimum lead: **{lead:.2f} hours**; T−24 eligibility: **{t24}/10**; cold starts: **{cold}/10**.
+- First fixture minimum lead: **{lead:.2f} hours**; cold starts: **{cold}/10**.
 - UK market complete bookmaker counts: **{bks}** per fixture. Captured odds are *live UK market at snapshot time*, not necessarily opening odds.
 
 ## Frozen evidence

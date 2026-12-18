@@ -6,6 +6,8 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - '.github/workflows/gameweek-unified-ci.yml'
+      - 'data/live/predictions/2026_27_gw*_predictions.csv'
       - 'scripts/gameweek_model_governance.py'
       - 'scripts/score_gw15_four_way.py'
       - 'scripts/score_gameweek_four_way.py'
@@ -56,7 +58,8 @@ jobs:
           python scripts/validate_project.py
       - name: Prove official write not attempted
         run: |
-          test ! -f data/live/results/2026_27_gw16_results.csv
-          test ! -f data/live/predictions/2026_27_gw16_predictions.csv
+          # A release checkout already contains frozen evidence. Verify it against HEAD.
+          git diff --exit-code HEAD -- data/live docs/gameweeks reports
+          test -z "$(git ls-files --others -- data/live docs/gameweeks reports)"
           test -z "$(git status --porcelain)"
           echo 'RELEASE SAFETY PASS: no live odds, no official archive modifications'

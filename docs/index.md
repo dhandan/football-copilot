@@ -1,5 +1,10 @@
 # Football Copilot
 
+<!-- GW16-FREEZE-RELEASE -->
+## GW16 official pre-match release
+
+[Frozen GW16 journal](gameweeks/GW16.md). Ten pre-match fixtures and genuine odds were frozen at their real timestamps; the fixed 40/60 remains provisional primary, Model2 benchmark, market-only external, adaptive v1.0 retired after GW15. **No actual results yet.**
+
 ## GW16 model governance: retire adaptive v1.0
 
 [Registered decision and full paired GW8–GW15 evidence](model_governance/ADAPTIVE_V1_RETIREMENT_2026-12-15.md). Adaptive made no different argmax 1X2 selection on 80/80 fixtures and scored slightly worse LL/Brier than fixed 40/60; it is retired from new releases, without modifying the archived 80-match experiment. The three remaining GW16+ approaches are Model2 benchmark, fixed 40/60 provisional primary and market-only external reference. The original frozen outcomes and weights remain intact.

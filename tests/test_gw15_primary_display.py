@@ -1,4 +1,4 @@
-"""GW15 release check: latest app shows genuinely frozen fixed 40/60 primary.
+"""Verify the latest release and preserve GW15 primary display regressions.
 
 Never regenerate or change the underlying model, market or GW15 snapshot.
 """
@@ -16,16 +16,22 @@ KEYS=["FixtureDate","FixtureTime","HomeTeam","AwayTeam"]
 
 
 class GW15PrimaryDisplayTests(unittest.TestCase):
-    def test_latest_prediction_file_selects_gw15_not_already_completed_gw14(self):
+    def test_latest_prediction_file_selects_newest_frozen_gameweek(self):
         path=get_latest_prediction_file()
         self.assertIsNotNone(path)
-        self.assertEqual(path.name,f"{P}_predictions.csv")
+        archives = (ROOT / "data/live/predictions").glob("2026_27_gw[0-9][0-9]_predictions.csv")
+        latest = max(int(file.name.split("_")[2][2:]) for file in archives)
+        self.assertGreaterEqual(latest, 15)
+        self.assertEqual(path.name, f"2026_27_gw{latest:02d}_predictions.csv")
         current=pd.read_csv(path)
         self.assertEqual(len(current),10)
-        self.assertTrue(current.Gameweek.eq(15).all())
+        self.assertTrue(current.Gameweek.eq(latest).all())
         self.assertTrue(current.ActualResult.isna().all())
+        shown, is_primary = display_provisional_primary(current, "2026/27", latest)
+        self.assertTrue(is_primary)
+        self.assertEqual(len(shown), 10)
 
-    def test_latest_app_1x2_is_frozen_primary_not_market_or_model2(self):
+    def test_gw15_app_1x2_is_frozen_primary_not_market_or_model2(self):
         model=pd.read_csv(ROOT/"data/live/predictions"/f"{P}_predictions.csv")
         fixed=pd.read_csv(ROOT/"data/live/challenger_predictions"/f"{P}_market_shadow_predictions.csv")
         shown,is_primary=display_provisional_primary(model,"2026/27",15)

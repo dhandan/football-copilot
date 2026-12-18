@@ -1,0 +1,16 @@
+name: Request GW16 freeze
+on:
+  push:
+    branches: [ops/request-gw16-freeze]
+    paths: [.github/workflows/request-gw16-freeze.yml]
+permissions:
+  actions: write
+jobs:
+  dispatch:
+    if: github.event.before == '50481d47ef1ba3335243bcb579e8133e99eaa64e' && github.run_attempt == 1 && github.actor == 'dhandan'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Request official release on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run gameweek-official-release.yml --repo dhandan/football-copilot --ref main -f gameweek=16 -f phase=freeze -f confirmation=AUTHORISE_GW16_FREEZE

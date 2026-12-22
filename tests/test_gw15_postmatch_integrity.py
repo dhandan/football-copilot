@@ -73,8 +73,8 @@ class GW15PostmatchIntegrityTests(unittest.TestCase):
 
     def test_cumulative_100_and_80_matched_game_cohorts_not_overwritten(self):
         self.assertEqual(len(self.audit),380)
-        self.assertEqual(len(self.tracker),15)
-        self.assertEqual(self.tracker.Gameweek.tolist(),list(range(1,16)))
+        self.assertGreaterEqual(len(self.tracker), 15)
+        self.assertEqual(self.tracker.Gameweek.tolist(), list(range(1, len(self.tracker) + 1)))
         self.assertEqual(set(self.cumulative.Window),{"GW6-GW15","GW8-GW15"})
         overall=self.cumulative.loc[self.cumulative.Window.eq("GW6-GW15")]
         same=self.cumulative.loc[self.cumulative.Window.eq("GW8-GW15")]

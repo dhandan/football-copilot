@@ -101,6 +101,8 @@ class UnifiedGameweekTests(unittest.TestCase):
             self.copy(f"data/live/{section}/2026_27_gw15_{'predictions' if section=='predictions' else 'results'}.csv",
                       f"data/live/{section}/2026_27_gw16_{'predictions' if section=='predictions' else 'results'}.csv")
         tracker=self.copy(source+"2026_27_season_performance.csv",source+"2026_27_season_performance.csv")
+        # Replay the historical rollover with only the header and GW1–15.
+        tracker.write_bytes(b"".join(tracker.read_bytes().splitlines(keepends=True)[:16]))
         before=tracker.read_bytes()
         new_rows,roll,season,_,_,_=calculate(self.root,16)
         self.assertEqual(len(new_rows),410)

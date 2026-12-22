@@ -45,13 +45,25 @@ class ProductConversationTests(unittest.TestCase):
             self.assertIn("conceded fewer", lead)
         self.assertEqual(out["planner_requests"], 0)
 
+    def assert_defensive_lead(self, out):
+        lead = out["answer"].split("### Verified football evidence")[0]
+        conceded = {
+            item["arguments"]["team"]: int(item["result"]["data"][0]["GoalsAgainst"])
+            for item in out["evidence"] if item["tool"] == "form_summary"
+        }
+        self.assertEqual(set(conceded), {"Arsenal", "Liverpool"})
+        if conceded["Arsenal"] == conceded["Liverpool"]:
+            self.assertIn(f"conceded the same number of goals ({conceded['Arsenal']} each)", lead)
+        else:
+            winner = min(conceded, key=conceded.get)
+            self.assertIn(f"{winner} had the better goals-conceded record", lead)
+
     def test_specialised_defence_question_keeps_defensive_lead(self):
         out = self.chat.ask(
             "Compare Arsenal and Liverpool's defensive records over their last 10 matches.",
             thread_id="defence-focus")
         self.assertTrue(out["complete"], out["trace"])
-        self.assertIn("better goals-conceded record", out["answer"].split(
-            "### Verified football evidence")[0])
+        self.assert_defensive_lead(out)
         self.assertNotIn("Over their last 10 matches, ", out["answer"].split(
             "### Verified football evidence")[0])
 
@@ -88,7 +100,7 @@ class ProductConversationTests(unittest.TestCase):
                             thread_id="switch-focus")
         self.assertTrue(out["complete"], out["trace"])
         lead = out["answer"].split("### Verified football evidence")[0]
-        self.assertIn("goals-conceded record", lead)
+        self.assert_defensive_lead(out)
         self.assertNotIn("scored more goals", lead)
         self.assertEqual(out["planner_requests"], 0)
 

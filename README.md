@@ -1,5 +1,10 @@
 # Football Copilot
 
+<!-- GW16-CUMULATIVE-RELEASE -->
+## GW16 official post-match release
+
+[Full source-audited GW16 retrospective](docs/gameweeks/GW16_POSTMATCH.md), [same-fixture cumulative scoring](data/live/evaluations/2026_27_gw06_gw16_comparable_summary.csv). All ten results reconciled. All three methods scored 6/10. Model 2 led on weekly Log Loss and Brier. The market leads on both measures over 110 matches. The historical 1,100 OOT cohort is separate.
+
 <!-- GW16-FREEZE-RELEASE -->
 ## GW16 official pre-match release
 

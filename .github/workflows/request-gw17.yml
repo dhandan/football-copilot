@@ -1,0 +1,18 @@
+name: Request GW17 official freeze once
+on:
+  push:
+    branches: [ops/dispatch-gw17-freeze-once]
+permissions:
+  actions: write
+  contents: read
+jobs:
+  dispatch:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request the existing release on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .sha)" = "b12e5eaca2d807235342f6d3f5efb96c950b6946"
+          gh workflow run gameweek-official-release.yml --repo "$GITHUB_REPOSITORY" --ref main -f gameweek=17 -f phase=freeze -f confirmation=AUTHORISE_GW17_FREEZE

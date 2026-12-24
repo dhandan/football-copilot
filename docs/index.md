@@ -1,5 +1,10 @@
 # Football Copilot
 
+<!-- GW17-FREEZE-RELEASE -->
+## GW17 official pre-match release
+
+[Frozen GW17 journal](gameweeks/GW17.md). Ten pre-match fixtures and genuine odds were frozen at their real timestamps; the fixed 40/60 remains provisional primary, Model2 benchmark, market-only external, adaptive v1.0 retired after GW15. **No actual results yet.**
+
 <!-- GW16-CUMULATIVE-RELEASE -->
 ## GW16 official post-match release
 

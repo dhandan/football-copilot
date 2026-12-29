@@ -1,9 +1,14 @@
 # Football Copilot Model Card
 
+<!-- GW17-CUMULATIVE-RELEASE -->
+## GW17 official post-match release
+
+[Full source-audited GW17 retrospective](docs/gameweeks/GW17_POSTMATCH.md), [same-fixture cumulative scoring](data/live/evaluations/2026_27_gw06_gw17_comparable_summary.csv). All ten results reconciled. Fixed 40/60 and market-only scored 6/10, Model 2 scored 5/10. Across 120 fixtures the blend and market both scored 59, with lower Log Loss and Brier for the market. Retain the provisional blend unchanged. The historical 1,100 OOT cohort is separate.
+
 <!-- GW17-FREEZE-RELEASE -->
 ## GW17 official pre-match release
 
-[Frozen GW17 journal](docs/gameweeks/GW17.md). Ten pre-match fixtures and genuine odds were frozen at their real timestamps; the fixed 40/60 remains provisional primary, Model2 benchmark, market-only external, adaptive v1.0 retired after GW15. **No actual results yet.**
+[Frozen GW17 journal](docs/gameweeks/GW17.md). Ten pre-match fixtures and genuine odds were frozen at their real timestamps; the fixed 40/60 remains provisional primary, Model2 benchmark, market-only external, adaptive v1.0 retired after GW15. Results are in the retrospective above.
 
 <!-- GW16-CUMULATIVE-RELEASE -->
 ## GW16 official post-match release

@@ -1,0 +1,16 @@
+{
+  "CapturedUTC": "2026-12-29T10:47:11.336443+00:00",
+  "Gameweek": 18,
+  "Policy": "single pre-kickoff snapshot",
+  "ModelSHA256": "f598026ff233886d0c853945c9b8df18aab5ddc1bad509e111809d0d77283739",
+  "FPLRetrievedUTC": "2026-12-29T10:47:11.488025+00:00",
+  "OddsRetrievedUTC": "2026-12-29T10:47:11.986888+00:00",
+  "FixtureIdSource": "Fantasy Premier League; existing evaluator uses different IDs",
+  "HistoricMatchesUsed": 2070,
+  "CurrentSeasonMatchesUsed": 170,
+  "H07": "observational only; no injury/replacement goal adjustments",
+  "Market": "UK h2h odds at pre-match capture, not guaranteed opening",
+  "PrimaryForecastVersion": "Model2_OpeningMarket_40_60_v1.0",
+  "BenchmarkForecastVersion": "Model2_v1.0",
+  "PromotionStatus": "Provisional"
+}

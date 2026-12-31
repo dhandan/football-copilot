@@ -1,0 +1,92 @@
+{
+  "audit_date_utc": "2026-12-31T12:45:30.945520+00:00",
+  "verification_method": "Automated exact 10/10 2026/27 FPL vs Football-Data E0 plus independent second published provider. ESPN preferred; if unavailable, only open-matchday rows explicitly sourced from non-fd.co.uk providers are accepted. Actual played date, home/away identity and full-time score must match.",
+  "gameweek": 18,
+  "sources": [
+    {
+      "publisher": "Football-Data.co.uk",
+      "url": "https://www.football-data.co.uk/mmz4281/2627/E0.csv",
+      "coverage": 10,
+      "retrieved_sha256": "7e6f8debef4dd8bd4b368e81e485e163b89f7b40ad316f304a11df77395e8236"
+    },
+    {
+      "publisher": "open-matchday (non-FD sources)",
+      "url": "https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data/ENG_1_premier-league/results_2627.csv",
+      "coverage": 10,
+      "retrieved_sha256": "8675a8cba7b7f1d770c1a57a7169c7965243b2053c55721aeb795aff590b9e43"
+    }
+  ],
+  "fixture_results": [
+    {
+      "FixtureDate": "2026-12-29",
+      "HomeTeam": "Hull City",
+      "AwayTeam": "Leeds",
+      "ActualHomeGoals": "0",
+      "ActualAwayGoals": "5"
+    },
+    {
+      "FixtureDate": "2026-12-29",
+      "HomeTeam": "Tottenham",
+      "AwayTeam": "Brighton",
+      "ActualHomeGoals": "1",
+      "ActualAwayGoals": "1"
+    },
+    {
+      "FixtureDate": "2026-12-29",
+      "HomeTeam": "Everton",
+      "AwayTeam": "Man City",
+      "ActualHomeGoals": "0",
+      "ActualAwayGoals": "0"
+    },
+    {
+      "FixtureDate": "2026-12-30",
+      "HomeTeam": "Coventry City",
+      "AwayTeam": "Brentford",
+      "ActualHomeGoals": "1",
+      "ActualAwayGoals": "3"
+    },
+    {
+      "FixtureDate": "2026-12-30",
+      "HomeTeam": "Crystal Palace",
+      "AwayTeam": "Bournemouth",
+      "ActualHomeGoals": "0",
+      "ActualAwayGoals": "2"
+    },
+    {
+      "FixtureDate": "2026-12-30",
+      "HomeTeam": "Fulham",
+      "AwayTeam": "Arsenal",
+      "ActualHomeGoals": "1",
+      "ActualAwayGoals": "2"
+    },
+    {
+      "FixtureDate": "2026-12-30",
+      "HomeTeam": "Man United",
+      "AwayTeam": "Sunderland",
+      "ActualHomeGoals": "2",
+      "ActualAwayGoals": "0"
+    },
+    {
+      "FixtureDate": "2026-12-30",
+      "HomeTeam": "Newcastle",
+      "AwayTeam": "Nott'm Forest",
+      "ActualHomeGoals": "2",
+      "ActualAwayGoals": "2"
+    },
+    {
+      "FixtureDate": "2026-12-30",
+      "HomeTeam": "Aston Villa",
+      "AwayTeam": "Liverpool",
+      "ActualHomeGoals": "2",
+      "ActualAwayGoals": "5"
+    },
+    {
+      "FixtureDate": "2026-12-30",
+      "HomeTeam": "Ipswich",
+      "AwayTeam": "Chelsea",
+      "ActualHomeGoals": "0",
+      "ActualAwayGoals": "4"
+    }
+  ],
+  "status": "INDEPENDENT_10_OF_10_RECONCILED"
+}

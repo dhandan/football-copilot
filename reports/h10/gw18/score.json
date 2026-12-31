@@ -1,0 +1,137 @@
+{
+  "recorded": "2026-12-31T17:07:10.014571+00:00",
+  "results": {
+    "171": {
+      "actual": "A",
+      "eligible": false,
+      "fixed": {
+        "brier": 0.6567199041861893,
+        "correct": 0,
+        "loss": 1.0643679075957448,
+        "pick": "H"
+      },
+      "move": null
+    },
+    "172": {
+      "actual": "A",
+      "eligible": true,
+      "fixed": {
+        "brier": 0.31431077203362,
+        "correct": 1,
+        "loss": 0.6119978364534516,
+        "pick": "A"
+      },
+      "move": null
+    },
+    "173": {
+      "actual": "A",
+      "eligible": true,
+      "fixed": {
+        "brier": 0.39761084944700287,
+        "correct": 1,
+        "loss": 0.7231927471229913,
+        "pick": "A"
+      },
+      "move": null
+    },
+    "174": {
+      "actual": "D",
+      "eligible": false,
+      "fixed": {
+        "brier": 0.9559169290916307,
+        "correct": 0,
+        "loss": 1.4909525651670306,
+        "pick": "A"
+      },
+      "move": null
+    },
+    "175": {
+      "actual": "A",
+      "eligible": false,
+      "fixed": {
+        "brier": 0.20108091652689378,
+        "correct": 1,
+        "loss": 0.4538074771341067,
+        "pick": "A"
+      },
+      "move": null
+    },
+    "176": {
+      "actual": "A",
+      "eligible": true,
+      "fixed": {
+        "brier": 0.3040607697291943,
+        "correct": 1,
+        "loss": 0.5971141271255938,
+        "pick": "A"
+      },
+      "move": null
+    },
+    "177": {
+      "actual": "A",
+      "eligible": false,
+      "fixed": {
+        "brier": 0.2962130264903316,
+        "correct": 1,
+        "loss": 0.587641214880466,
+        "pick": "A"
+      },
+      "move": null
+    },
+    "178": {
+      "actual": "H",
+      "eligible": false,
+      "fixed": {
+        "brier": 0.3496794198755763,
+        "correct": 1,
+        "loss": 0.6592441813394457,
+        "pick": "H"
+      },
+      "move": null
+    },
+    "179": {
+      "actual": "D",
+      "eligible": true,
+      "fixed": {
+        "brier": 0.8315462533013952,
+        "correct": 0,
+        "loss": 1.340617951677538,
+        "pick": "H"
+      },
+      "move": null
+    },
+    "180": {
+      "actual": "D",
+      "eligible": false,
+      "fixed": {
+        "brier": 0.8016511971313162,
+        "correct": 0,
+        "loss": 1.3101973197368297,
+        "pick": "A"
+      },
+      "move": null
+    }
+  },
+  "revision": "8011229959818497b5211eef8ac7020b57840f13",
+  "source": "FPL finished, shadow only",
+  "summary": {
+    "H10A": {
+      "covered": 0,
+      "missed": [
+        "172",
+        "173",
+        "176",
+        "179"
+      ]
+    },
+    "H10B": {
+      "covered": 0,
+      "missed": [
+        "172",
+        "173",
+        "176",
+        "179"
+      ]
+    }
+  }
+}

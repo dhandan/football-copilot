@@ -1,5 +1,10 @@
 # Football Copilot
 
+<!-- GW18-CUMULATIVE-RELEASE -->
+## GW18 official post-match release
+
+[Full source-audited GW18 retrospective](gameweeks/GW18_POSTMATCH.md), [same-fixture cumulative scoring](../data/live/evaluations/2026_27_gw06_gw18_comparable_summary.csv). Both independent sources matched all ten results. Fixed 40/60 and Model 2 scored 6/10 each, against 7/10 for market-only. Over 130 fixtures the blend scored 65, Model 2 scored 60 and the market scored 66. Keep the provisional blend unchanged and retain the market as the external comparator. The historical 1,100 OOT cohort is separate.
+
 <!-- GW18-FREEZE-RELEASE -->
 ## GW18 official pre-match release
 
